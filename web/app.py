@@ -60,7 +60,10 @@ async def lifespan(app: FastAPI):
     app.state.tarot = tarot
     app.state.openai_service = openai_service
     app.state.teaser_service = TeaserService(
-        tarot, openai_service, settings.teaser_max_output_tokens
+        tarot,
+        openai_service,
+        settings.teaser_max_output_tokens,
+        reasoning_effort=settings.openai_reasoning_effort_teaser,
     )
     app.state.sms_sender = build_sms_sender(settings)
     app.state.payment_provider = build_payment_provider(settings)

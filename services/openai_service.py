@@ -8,8 +8,10 @@ from dataclasses import dataclass
 
 from openai import APIConnectionError, APITimeoutError, AsyncOpenAI, RateLimitError
 
-from core.config import TONE_PROMPTS, Settings
+from core.config import Settings
 from core.logging import get_logger
+from core.prompts import FOLLOW_UP_SYSTEM_PROMPT, TONE_PROMPTS
+from services.html_sanitizer import strip_html_tags
 
 logger = get_logger(__name__)
 
@@ -42,32 +44,23 @@ class OpenAIService:
             + output_tokens * s.openai_price_output_per_1m
         ) / 1_000_000
 
-    async def interpret(
+    async def _request(
         self,
-        reading_context: str,
-        tone: str,
-        max_output_tokens: int | None = None,
+        instructions: str,
+        input_text: str,
+        max_output_tokens: int,
+        reasoning_effort: str,
     ) -> InterpretationResult:
-        """Генерирует толкование расклада. Бросает исключение после исчерпания ретраев.
-
-        max_output_tokens переопределяет лимит из настроек — нужно для коротких
-        тизерных гаданий, чтобы держать стоимость низкой.
-        """
-        instructions = (
-            f"{self.settings.tarot_system_prompt}\n\n"
-            f"{TONE_PROMPTS.get(tone, TONE_PROMPTS['warm'])}"
-        )
-        output_token_limit = max_output_tokens or self.settings.openai_max_output_tokens
-
+        """Запрос с ретраями. Бросает исключение после исчерпания попыток."""
         last_error: Exception | None = None
         for attempt in range(1, MAX_RETRIES + 1):
             try:
                 response = await self.client.responses.create(  # type: ignore[call-overload]
                     model=self.settings.openai_model,
                     instructions=instructions,
-                    input=reading_context,
-                    max_output_tokens=output_token_limit,
-                    reasoning={"effort": self.settings.openai_reasoning_effort},
+                    input=input_text,
+                    max_output_tokens=max_output_tokens,
+                    reasoning={"effort": reasoning_effort},
                 )
                 # Ответ оборвался по лимиту токенов или пуст — толкования по сути нет
                 if response.status == "incomplete" or not response.output_text.strip():
@@ -102,3 +95,48 @@ class OpenAIService:
         assert last_error is not None
         logger.error("openai_request_failed", error=type(last_error).__name__)
         raise last_error
+
+    def _tone_suffix(self, tone: str) -> str:
+        return TONE_PROMPTS.get(tone, TONE_PROMPTS["warm"])
+
+    async def interpret(
+        self,
+        reading_context: str,
+        tone: str,
+        max_output_tokens: int | None = None,
+        reasoning_effort: str | None = None,
+    ) -> InterpretationResult:
+        """Генерирует толкование расклада.
+
+        max_output_tokens/reasoning_effort переопределяют настройки — нужно
+        для коротких тизерных гаданий, чтобы держать их стоимость низкой.
+        """
+        instructions = f"{self.settings.tarot_system_prompt}\n\n{self._tone_suffix(tone)}"
+        return await self._request(
+            instructions=instructions,
+            input_text=reading_context,
+            max_output_tokens=max_output_tokens or self.settings.openai_max_output_tokens,
+            reasoning_effort=reasoning_effort or self.settings.openai_reasoning_effort,
+        )
+
+    async def follow_up(
+        self,
+        reading_context: str,
+        interpretation: str,
+        question: str,
+        tone: str,
+    ) -> InterpretationResult:
+        """Ответ на уточняющий вопрос по уже сделанному раскладу (те же карты)."""
+        instructions = f"{FOLLOW_UP_SYSTEM_PROMPT}\n\n{self._tone_suffix(tone)}"
+        input_text = (
+            f"{reading_context}\n\n"
+            f"Твоё толкование этого расклада было таким:\n"
+            f"{strip_html_tags(interpretation)}\n\n"
+            f"Уточняющий вопрос человека: «{question}»"
+        )
+        return await self._request(
+            instructions=instructions,
+            input_text=input_text,
+            max_output_tokens=self.settings.openai_followup_max_output_tokens,
+            reasoning_effort=self.settings.openai_reasoning_effort,
+        )

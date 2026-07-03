@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from core.logging import get_logger
 from db.repositories import WebPaymentRepository, WebUserRepository
+from services.html_sanitizer import sanitize_telegram_html
 from services.limit_service import seconds_until_midnight
 from services.payment_web_service import WebBilling
 from services.sms_service import SmsError
@@ -100,7 +101,7 @@ async def teaser(request: Request, body: TeaserRequest) -> Response:
             "reversed": result.reversed,
             "sign": result.sign,
             "life_path": result.life_path,
-            "text": result.text,
+            "text": sanitize_telegram_html(result.text),
         }
     )
     response.set_cookie(
@@ -255,7 +256,7 @@ async def make_reading(request: Request, body: ReadingBody) -> JSONResponse:
                 {"position": c.position, "name": c.card.name_ru, "reversed": c.reversed}
                 for c in drawn
             ],
-            "interpretation": result.text,
+            "interpretation": sanitize_telegram_html(result.text),
         }
     )
 

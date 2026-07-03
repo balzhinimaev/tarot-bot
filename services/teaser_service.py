@@ -9,41 +9,9 @@
 from dataclasses import dataclass
 from datetime import date
 
+from core.personalization import life_path_number, zodiac_sign
 from services.openai_service import OpenAIService
 from services.tarot_service import DrawnCard, TarotService
-
-# Границы знаков зодиака: (месяц, день начала) → знак. Знак определяется как
-# последний, чья дата начала ≤ заданной (с переносом Козерога через год).
-_ZODIAC = [
-    ((1, 20), "Водолей"),
-    ((2, 19), "Рыбы"),
-    ((3, 21), "Овен"),
-    ((4, 20), "Телец"),
-    ((5, 21), "Близнецы"),
-    ((6, 21), "Рак"),
-    ((7, 23), "Лев"),
-    ((8, 23), "Дева"),
-    ((9, 23), "Весы"),
-    ((10, 23), "Скорпион"),
-    ((11, 22), "Стрелец"),
-    ((12, 22), "Козерог"),
-]
-
-
-def zodiac_sign(birth: date) -> str:
-    sign = "Козерог"  # до 20 января включительно
-    for (month, day), name in _ZODIAC:
-        if (birth.month, birth.day) >= (month, day):
-            sign = name
-    return sign
-
-
-def life_path_number(birth: date) -> int:
-    """Нумерологическое «число жизненного пути»: сумма всех цифр даты до одной."""
-    digits = sum(int(ch) for ch in birth.strftime("%Y%m%d"))
-    while digits > 9:
-        digits = sum(int(ch) for ch in str(digits))
-    return digits
 
 
 @dataclass(frozen=True)
@@ -61,10 +29,13 @@ class TeaserService:
         tarot: TarotService,
         openai_service: OpenAIService,
         max_output_tokens: int,
+        reasoning_effort: str = "minimal",
     ) -> None:
         self.tarot = tarot
         self.openai = openai_service
         self.max_output_tokens = max_output_tokens
+        # Тизер — короткий и дешёвый, глубокое рассуждение основного пайплайна не нужно
+        self.reasoning_effort = reasoning_effort
 
     def _build_context(self, drawn: DrawnCard, birth: date, sign: str, path: int) -> str:
         return (
@@ -86,7 +57,10 @@ class TeaserService:
         drawn = self.tarot.draw(spread)[0]
         context = self._build_context(drawn, birth, sign, path)
         result = await self.openai.interpret(
-            context, tone="warm", max_output_tokens=self.max_output_tokens
+            context,
+            tone="warm",
+            max_output_tokens=self.max_output_tokens,
+            reasoning_effort=self.reasoning_effort,
         )
         return TeaserResult(
             card_name=drawn.card.name_ru,

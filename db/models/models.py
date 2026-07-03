@@ -1,8 +1,8 @@
 """Модели БД. Subscriptions/Payments/Referrals созданы заранее под Фазу 2."""
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Numeric, String, Text, func
+from sqlalchemy import BigInteger, Date, DateTime, ForeignKey, Index, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db.base import Base
@@ -20,6 +20,9 @@ class User(Base):
     source: Mapped[str | None] = mapped_column(String(128), index=True)
     # Тон толкований: warm | mystic | direct
     tone: Mapped[str] = mapped_column(String(16), default="warm", server_default="warm")
+    # Персонализация раскладов (опционально): как обращаться и дата рождения
+    display_name: Mapped[str | None] = mapped_column(String(64))
+    birth_date: Mapped[date | None] = mapped_column(Date)
     # Статус: active | banned
     status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
     # Купленные расклады (пакеты) — не сгорают
@@ -42,6 +45,9 @@ class Reading(Base):
     # Выпавшие карты: JSON-строка вида [{"card_id": ..., "reversed": ..., "position": ...}]
     cards: Mapped[str] = mapped_column(Text)
     interpretation: Mapped[str | None] = mapped_column(Text)
+    # Одно бесплатное уточнение по раскладу (null — ещё не использовано)
+    follow_up_question: Mapped[str | None] = mapped_column(Text)
+    follow_up_answer: Mapped[str | None] = mapped_column(Text)
     input_tokens: Mapped[int] = mapped_column(default=0, server_default="0")
     output_tokens: Mapped[int] = mapped_column(default=0, server_default="0")
     # Стоимость запроса к OpenAI в USD — для unit-экономики

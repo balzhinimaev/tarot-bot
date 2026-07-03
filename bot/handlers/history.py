@@ -1,7 +1,6 @@
 """История раскладов: список последних и повторный просмотр толкования."""
 
 import html
-import json
 from zoneinfo import ZoneInfo
 
 from aiogram import F, Router
@@ -14,7 +13,8 @@ from bot.utils import split_long_message
 from core.config import Settings
 from db.models import Reading
 from db.repositories import ReadingRepository, UserRepository
-from services.tarot_service import DrawnCard, TarotService
+from services.html_sanitizer import sanitize_telegram_html
+from services.tarot_service import TarotService
 
 router = Router(name="history")
 
@@ -28,16 +28,6 @@ def _local_date(reading: Reading, settings: Settings) -> str:
 def _spread_label(reading: Reading, tarot: TarotService) -> str:
     spread = tarot.spreads.get(reading.spread_id)
     return f"{spread.emoji} {spread.title}" if spread else reading.spread_id
-
-
-def _restore_drawn(reading: Reading, tarot: TarotService) -> list[DrawnCard]:
-    """Восстанавливает выпавшие карты из сохранённого JSON; пропускает неизвестные id."""
-    drawn = []
-    for item in json.loads(reading.cards):
-        card = tarot.cards.get(item["card_id"])
-        if card is not None:
-            drawn.append(DrawnCard(card=card, reversed=item["reversed"], position=item["position"]))
-    return drawn
 
 
 async def _show_history(
@@ -128,14 +118,21 @@ async def cb_history_item(
         if reading.question
         else ""
     )
-    drawn = _restore_drawn(reading, tarot)
+    drawn = tarot.restore_drawn(reading.cards)
+    # Санитайзер: старые plain-расклады рендерятся как раньше (escape),
+    # новые с ограниченным HTML — с форматированием
     full_text = texts.HISTORY_ITEM.format(
         title=_spread_label(reading, tarot),
         date=_local_date(reading, settings),
         question_block=question_block,
         cards=TarotService.format_drawn_cards(drawn),
-        interpretation=html.escape(reading.interpretation or ""),
+        interpretation=sanitize_telegram_html(reading.interpretation or ""),
     )
+    if reading.follow_up_question and reading.follow_up_answer:
+        full_text += texts.HISTORY_FOLLOW_UP_BLOCK.format(
+            question=html.escape(reading.follow_up_question),
+            answer=sanitize_telegram_html(reading.follow_up_answer),
+        )
     parts = split_long_message(full_text)
     for i, part in enumerate(parts):
         is_last = i == len(parts) - 1

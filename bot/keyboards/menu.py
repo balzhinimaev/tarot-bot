@@ -3,8 +3,8 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from core.config import TONE_TITLES
 from core.plans import Plan
+from core.prompts import TONE_TITLES
 from services.tarot_service import Spread
 
 
@@ -65,13 +65,43 @@ def buy_entry_kb() -> InlineKeyboardMarkup:
 
 
 def profile_kb() -> InlineKeyboardMarkup:
-    """Профиль: выбор тона + история раскладов."""
+    """Профиль: тон, персональные данные, история раскладов."""
     builder = InlineKeyboardBuilder()
     for tone_id, title in TONE_TITLES.items():
         builder.button(text=title, callback_data=f"tone:{tone_id}")
+    builder.button(text="✏️ Имя", callback_data="profile:set_name")
+    builder.button(text="🎂 Дата рождения", callback_data="profile:set_birth")
     builder.button(text="📜 История раскладов", callback_data="history")
-    builder.adjust(1)
+    builder.adjust(1, 1, 1, 2, 1)
     return builder.as_markup()
+
+
+def profile_nudge_kb() -> InlineKeyboardMarkup:
+    """Предложение заполнить профиль после первого расклада."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🎂 Указать дату рождения", callback_data="profile:set_birth"
+                )
+            ],
+            [InlineKeyboardButton(text="Не сейчас", callback_data="profile:nudge_skip")],
+        ]
+    )
+
+
+def reading_result_kb(reading_id: int) -> InlineKeyboardMarkup:
+    """Клавиатура под толкованием: одно бесплатное уточнение + меню."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="💬 Уточнить по раскладу", callback_data=f"followup:{reading_id}"
+                )
+            ],
+            [InlineKeyboardButton(text="🃏 Ещё расклад", callback_data="open_menu")],
+        ]
+    )
 
 
 def history_kb(items: list[tuple[int, str]]) -> InlineKeyboardMarkup:

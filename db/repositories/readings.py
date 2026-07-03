@@ -60,3 +60,21 @@ class ReadingRepository:
             select(Reading).where(Reading.id == reading_id, Reading.user_id == user_id)
         )
         return result.scalar_one_or_none()
+
+    async def add_follow_up(
+        self,
+        reading: Reading,
+        question: str,
+        answer: str,
+        input_tokens: int,
+        output_tokens: int,
+        cost_usd: float,
+    ) -> None:
+        """Сохраняет уточнение и доначисляет токены/стоимость на тот же расклад,
+        чтобы финансы в админке (суммирующие расклады) оставались точными."""
+        reading.follow_up_question = question
+        reading.follow_up_answer = answer
+        reading.input_tokens += input_tokens
+        reading.output_tokens += output_tokens
+        reading.cost_usd = float(reading.cost_usd) + cost_usd
+        await self.session.commit()

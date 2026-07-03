@@ -6,36 +6,7 @@ from typing import Annotated
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-# Системный промпт таролога. Редактируется здесь или переопределяется
-# переменной окружения TAROT_SYSTEM_PROMPT.
-DEFAULT_SYSTEM_PROMPT = """\
-Ты — опытный таролог с многолетней практикой. Твой стиль — тёплый,
-образный, но понятный. Ты делаешь расклад на основе выпавших карт и
-вопроса человека.
-
-Правила:
-- Всегда связывай каждую карту с конкретным вопросом и позицией в раскладе.
-- Говори образно, но без воды; давай практичный смысл, а не общие фразы.
-- Учитывай прямое/перевёрнутое положение карты.
-- Структурируй ответ: по каждой карте — затем общий вывод.
-- НЕ давай медицинских, юридических и финансовых директив и диагнозов.
-- Подавай расклад как инструмент саморефлексии и взгляд под новым углом,
-  а не как предсказание судьбы.
-- Пиши на русском, тёплым уважительным тоном.\
-"""
-
-# Дополнения к промпту в зависимости от выбранного пользователем тона
-TONE_PROMPTS: dict[str, str] = {
-    "warm": "Тон ответа: тёплый и поддерживающий, как разговор с мудрым другом.",
-    "mystic": "Тон ответа: мистический и атмосферный, с образами стихий и символов.",
-    "direct": "Тон ответа: прямой и конкретный, по делу, без лишних украшений.",
-}
-
-TONE_TITLES: dict[str, str] = {
-    "warm": "🌞 Тёплый",
-    "mystic": "🔮 Мистический",
-    "direct": "🎯 Прямой",
-}
+from core.prompts import DEFAULT_SYSTEM_PROMPT
 
 
 class Settings(BaseSettings):
@@ -54,13 +25,19 @@ class Settings(BaseSettings):
     openai_api_key: str
     openai_model: str = "gpt-5-mini"
     openai_max_output_tokens: int = 8000
-    # gpt-5-mini — reasoning-модель: токены «думанья» съедают бюджет вывода.
-    # Для таро глубокое рассуждение не нужно — важен богатый текст, поэтому minimal.
-    openai_reasoning_effort: str = "minimal"
+    # Расклады: medium — модель реально синтезирует карты между собой и с вопросом.
+    # Reasoning-токены считаются в output (см. бюджет: ~1-3k на расклад).
+    openai_reasoning_effort: str = "medium"
+    # Тизер на лендинге — короткий и дешёвый, глубокое рассуждение не нужно.
+    openai_reasoning_effort_teaser: str = "minimal"
+    # Уточняющий вопрос по раскладу: короткий ответ, бюджет меньше основного
+    openai_followup_max_output_tokens: int = 4000
     openai_price_input_per_1m: float = 0.13
     openai_price_output_per_1m: float = 1.00
     openai_timeout: float = 60.0
     tarot_system_prompt: str = DEFAULT_SYSTEM_PROMPT
+    # Сколько последних раскладов подмешивать в контекст как «память»
+    memory_readings_count: int = 3
 
     # Хранилища
     database_url: str = "postgresql+asyncpg://tarot:tarot@localhost:5432/tarot"

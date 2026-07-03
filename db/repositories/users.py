@@ -1,5 +1,7 @@
 """Репозиторий пользователей."""
 
+from datetime import date
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -62,6 +64,14 @@ class UserRepository:
 
     async def set_tone(self, user: User, tone: str) -> None:
         user.tone = tone
+        await self.session.commit()
+
+    async def set_display_name(self, user: User, name: str) -> None:
+        user.display_name = name
+        await self.session.commit()
+
+    async def set_birth_date(self, user: User, birth: date) -> None:
+        user.birth_date = birth
         await self.session.commit()
 
     async def add_paid_readings(self, user: User, count: int) -> None:
