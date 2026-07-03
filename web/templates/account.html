@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Личный кабинет — Arcana{% endblock %}
+{% block nav_action %}<button class="nav-link" id="logout" style="cursor:pointer;background:none;font-family:inherit;">Выйти</button>{% endblock %}
+
+{% block body %}
+<div class="wrap">
+  <section style="padding-top:18px;">
+    <h2 style="text-align:left;">Здравствуйте 👋</h2>
+    <p class="note">{{ phone }}</p>
+
+    <!-- Баланс -->
+    <div class="balance card">
+      {% if status.has_subscription %}
+        <div class="balance-main">♾️ Безлимитная подписка активна</div>
+        <p class="note">Делайте сколько угодно раскладов — пока подписка действует.</p>
+      {% else %}
+        <div class="balance-main">{{ status.free_remaining }} <span class="note">бесплатных сегодня</span>
+          · {{ status.paid_readings }} <span class="note">из пакетов</span></div>
+        <p class="note">Бесплатные расклады обновляются каждый день. Пакеты не сгорают.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Сделать расклад -->
+  <section>
+    <h2 style="text-align:left;">Сделать расклад</h2>
+    <div class="card">
+      <label class="lbl" for="spread">Тип расклада</label>
+      <select id="spread" class="field">
+        {% for s in spreads %}
+        <option value="{{ s.id }}" data-q="{{ s.question_mode }}" data-premium="{{ '1' if s.premium else '0' }}">
+          {{ s.emoji }} {{ s.title }}{% if s.premium %} · по подписке{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+
+      <div id="q-wrap" style="margin-top:14px;">
+        <label class="lbl" for="question">Ваш вопрос <span id="q-hint" class="note"></span></label>
+        <input id="question" class="field" type="text" placeholder="Например: что меня ждёт в отношениях?">
+      </div>
+
+      <button class="btn btn-primary btn-block" id="do-reading" style="margin-top:16px;">🔮 Разложить карты</button>
+      <p id="reading-error" class="err" hidden></p>
+    </div>
+
+    <div id="reading-result" class="card" hidden style="margin-top:16px;"></div>
+  </section>
+
+  <!-- Тарифы -->
+  <section>
+    <h2 style="text-align:left;">Пополнить</h2>
+    <div class="grid grid-2">
+      {% for p in plans %}
+      <div class="card price-card">
+        <h3>{{ p.title }}</h3>
+        <div class="price">{{ p.price_rub }} ₽</div>
+        <p class="note">{% if p.is_subscription %}безлимит на {{ p.subscription_days }} дней{% else %}{{ p.paid_readings }} раскладов · не сгорают{% endif %}</p>
+        <button class="btn btn-ghost btn-block buy" data-plan="{{ p.id }}" style="margin-top:12px;">Купить</button>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note center" style="margin-top:14px;">Оплата российскими картами. После оплаты вы вернётесь в кабинет.</p>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .balance { margin-top: 16px; }
+  .balance-main { font-size: 22px; font-weight: 700; color: var(--accent-soft); font-family: Georgia, serif; }
+  .price-card { text-align: center; }
+  .price-card .price { font-size: 28px; font-weight: 700; color: var(--accent-soft); margin: 6px 0; font-family: Georgia, serif; }
+  .err { color: #ff9a9a; margin-top: 12px; font-size: 14px; }
+  .rr-card { display: inline-block; margin: 4px 8px 4px 0; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 14px; }
+  .rr-text { margin-top: 14px; white-space: pre-wrap; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const spread = document.getElementById('spread');
+  const qWrap = document.getElementById('q-wrap');
+  const qHint = document.getElementById('q-hint');
+  const question = document.getElementById('question');
+  const doReading = document.getElementById('do-reading');
+  const readingError = document.getElementById('reading-error');
+  const readingResult = document.getElementById('reading-result');
+
+  function syncQuestion() {
+    const mode = spread.selectedOptions[0].dataset.q;
+    if (mode === 'none') { qWrap.style.display = 'none'; }
+    else { qWrap.style.display = ''; qHint.textContent = mode === 'required' ? '(обязательно)' : '(по желанию)'; }
+  }
+  spread.addEventListener('change', syncQuestion); syncQuestion();
+
+  doReading.addEventListener('click', async () => {
+    readingError.hidden = true;
+    doReading.disabled = true; doReading.textContent = '🔮 Тасуем колоду…';
+    try {
+      const res = await fetch('/api/reading', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ spread_id: spread.value, question: question.value })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const cards = data.cards.map(c =>
+          '<span class="rr-card">' + c.position + ': <b>' + c.name + (c.reversed ? ' ⤵' : '') + '</b></span>').join('');
+        readingResult.hidden = false;
+        readingResult.innerHTML = '<h3>' + data.spread + '</h3><div>' + cards +
+          '</div><div class="rr-text">' + data.interpretation + '</div>';
+        readingResult.scrollIntoView({ behavior: 'smooth' });
+      } else if (res.status === 402) {
+        readingError.hidden = false;
+        readingError.textContent = 'Расклады закончились — пополните пакет ниже.';
+      } else {
+        readingError.hidden = false;
+        readingError.textContent = data.detail || 'Не получилось. Попробуйте ещё раз.';
+      }
+    } catch (e) {
+      readingError.hidden = false; readingError.textContent = 'Связь прервалась. Попробуйте ещё раз.';
+    }
+    doReading.disabled = false; doReading.textContent = '🔮 Разложить карты';
+  });
+
+  document.querySelectorAll('.buy').forEach(btn => btn.addEventListener('click', async () => {
+    btn.disabled = true; const old = btn.textContent; btn.textContent = 'Создаём оплату…';
+    try {
+      const res = await fetch('/api/pay', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: btn.dataset.plan })
+      });
+      const data = await res.json();
+      if (res.ok && data.confirmation_url) { window.location.href = data.confirmation_url; return; }
+      alert(data.detail || 'Не удалось создать оплату.');
+    } catch (e) { alert('Связь прервалась. Попробуйте ещё раз.'); }
+    btn.disabled = false; btn.textContent = old;
+  }));
+
+  document.getElementById('logout').addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/';
+  });
+</script>
+{% endblock %}

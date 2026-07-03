@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-badge">✦ Личный таро‑проводник онлайн</div>
+    <h1>Карты знают ответ.<br><span class="grad">Услышьте его сегодня.</span></h1>
+    <p class="hero-sub">Глубокие персональные расклады на любовь, отношения и любой ваш вопрос.
+      Тёплое, живое толкование — за одну минуту, без эзотерических курсов и записей к тарологу.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary pulse" href="{{ register_url }}">Начать бесплатно</a>
+      <a class="btn btn-ghost" href="#teaser">Гадание по дате рождения →</a>
+    </div>
+    <p class="note hero-trust">🎁 {{ free_per_day }} бесплатных расклада каждый день после регистрации · ★ 4.9 из 5 — средняя оценка</p>
+  </header>
+
+  <!-- ТИЗЕР: гадание по дате рождения -->
+  <section id="teaser" class="reveal">
+    <div class="teaser-card">
+      <div class="teaser-head">
+        <span class="teaser-tag">Бесплатно · без регистрации</span>
+        <h2 style="text-align:left;margin:8px 0 4px;">Карта дня по вашей дате рождения</h2>
+        <p class="note">Назовите дату рождения — карты подскажут, чего ждать сегодня. Одно гадание в подарок.</p>
+      </div>
+
+      <form id="teaser-form" class="teaser-form">
+        <div class="teaser-fields">
+          <div>
+            <label class="lbl" for="t-day">День</label>
+            <select id="t-day" class="field" required></select>
+          </div>
+          <div>
+            <label class="lbl" for="t-month">Месяц</label>
+            <select id="t-month" class="field" required></select>
+          </div>
+          <div>
+            <label class="lbl" for="t-year">Год</label>
+            <select id="t-year" class="field" required></select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="t-submit">🔮 Узнать, что говорят карты</button>
+      </form>
+
+      <div id="teaser-result" class="teaser-result" hidden></div>
+    </div>
+  </section>
+
+  <!-- ЦЕННОСТЬ -->
+  <section class="reveal">
+    <h2>Почему Arcana</h2>
+    <p class="section-sub">Не сухие значения из книжки, а живой разговор о вашей ситуации.</p>
+    <div class="grid grid-3">
+      <div class="card"><div class="ico">🪄</div><h3>Личное толкование</h3><p class="note">Каждая карта связывается именно с вашим вопросом, а не с общими фразами.</p></div>
+      <div class="card"><div class="ico">⚡️</div><h3>Ответ за минуту</h3><p class="note">Никаких очередей и записей — расклад готов сразу, в любое время суток.</p></div>
+      <div class="card"><div class="ico">🔒</div><h3>Бережно и приватно</h3><p class="note">Ваши вопросы — только ваши. Никто из знакомых о них не узнает.</p></div>
+    </div>
+  </section>
+
+  <!-- РАСКЛАДЫ -->
+  <section class="reveal">
+    <h2>Какие расклады вас ждут</h2>
+    <p class="section-sub">От лёгкой карты дня до глубокого Кельтского креста.</p>
+    <div class="grid grid-3">
+      <div class="card"><div class="ico">🌅</div><h3>Карта дня</h3><p class="note">С чего начать утро и на что обратить внимание.</p></div>
+      <div class="card"><div class="ico">❤️</div><h3>Любовь и отношения</h3><p class="note">Что между вами происходит и куда это движется.</p></div>
+      <div class="card"><div class="ico">⚖️</div><h3>Да / Нет</h3><p class="note">Быстрый ответ, когда нужно решиться.</p></div>
+      <div class="card"><div class="ico">🕰</div><h3>Прошлое · Настоящее · Будущее</h3><p class="note">Откуда пришла ситуация и чем обернётся.</p></div>
+      <div class="card"><div class="ico">🧭</div><h3>Ситуация и решение</h3><p class="note">Развилка, силы вокруг и лучший путь.</p></div>
+      <div class="card"><div class="ico">💬</div><h3>Свой вопрос</h3><p class="note">Сформулируйте что угодно своими словами.</p></div>
+    </div>
+  </section>
+
+  <!-- КАК ЭТО РАБОТАЕТ -->
+  <section class="reveal">
+    <h2>Как это работает</h2>
+    <div class="steps">
+      <div class="step"><span class="step-n">1</span><div><b>Зарегистрируйтесь за 10 секунд</b><p class="note">По номеру телефона — без паролей и анкет.</p></div></div>
+      <div class="step"><span class="step-n">2</span><div><b>Выберите расклад и задайте вопрос</b><p class="note">Или просто вытяните карту дня.</p></div></div>
+      <div class="step"><span class="step-n">3</span><div><b>Получите карты и глубокое толкование</b><p class="note">Тёплое и понятное — как разговор с мудрым другом.</p></div></div>
+    </div>
+  </section>
+
+  <!-- ОТЗЫВЫ -->
+  <section class="reveal">
+    <h2>О чём говорят люди</h2>
+    <div class="grid grid-3">
+      <div class="card"><p>«Попала прямо в точку с вопросом об отношениях. Расклад помог увидеть то, что я избегала.»</p><p class="who">— Алина, 28</p></div>
+      <div class="card"><p>«Каждое утро тяну карту дня. Простой ритуал, который реально настраивает.»</p><p class="who">— Мария, 34</p></div>
+      <div class="card"><p>«Толкования живые, а не шаблонные. Чувствуется, что про меня.»</p><p class="who">— Дмитрий, 31</p></div>
+    </div>
+  </section>
+
+  <!-- ТАРИФЫ -->
+  <section class="reveal">
+    <h2>Тарифы</h2>
+    <p class="section-sub">Начните бесплатно. Платите, только если захотите больше.</p>
+    <div class="free-banner">🎁 Каждый день — {{ free_per_day }} расклада бесплатно после регистрации.</div>
+    <div class="grid grid-2">
+      <div class="card price-card"><h3>Подписка на неделю</h3><div class="price">{{ price_week }} ₽</div><p class="note">безлимитные расклады 7 дней</p></div>
+      <div class="card price-card"><h3>Подписка на месяц</h3><div class="price">{{ price_month }} ₽</div><p class="note">безлимитные расклады 30 дней</p></div>
+      <div class="card price-card"><h3>Пакет 5 раскладов</h3><div class="price">{{ price_pack_5 }} ₽</div><p class="note">не сгорают</p></div>
+      <div class="card price-card"><h3>Пакет 15 раскладов</h3><div class="price">{{ price_pack_15 }} ₽</div><p class="note">не сгорают</p></div>
+    </div>
+    <p class="note center" style="margin-top:14px;">Тарифы доступны в личном кабинете после регистрации.</p>
+  </section>
+
+  <!-- FAQ -->
+  <section class="reveal">
+    <h2>Частые вопросы</h2>
+    <div class="faq">
+      <details><summary>Это бесплатно?</summary><p class="note">Да. После регистрации вам доступно {{ free_per_day }} бесплатных расклада каждый день. Гадание по дате рождения можно получить даже без регистрации.</p></details>
+      <details><summary>Нужно ли что‑то устанавливать?</summary><p class="note">Нет, всё работает прямо в браузере. Регистрация — по номеру телефона.</p></details>
+      <details><summary>Карты правда что‑то предсказывают?</summary><p class="note">Таро — это инструмент саморефлексии и взгляд на ситуацию под новым углом, а не предсказание судьбы. Решения всегда остаются за вами.</p></details>
+      <details><summary>Кто увидит мои вопросы?</summary><p class="note">Только вы. Мы не публикуем и не передаём содержание ваших раскладов.</p></details>
+    </div>
+  </section>
+
+  <!-- ФИНАЛЬНЫЙ CTA -->
+  <section class="reveal center">
+    <h2>Карты уже ждут вашего вопроса</h2>
+    <p class="section-sub">Зарегистрируйтесь и получите первый расклад прямо сейчас.</p>
+    <a class="btn btn-primary pulse" href="{{ register_url }}">Начать бесплатно</a>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .hero { text-align: center; padding: 40px 0 26px; }
+  .hero-badge {
+    display: inline-block; font-size: 13px; color: var(--accent-soft);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; margin-bottom: 20px;
+    background: rgba(201,163,92,.06);
+  }
+  .hero h1 { font-size: clamp(40px, 7vw, 72px); line-height: 1.04; font-weight: 700; }
+  .grad { background: linear-gradient(120deg, var(--accent-soft), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero-sub { color: var(--muted); font-size: clamp(16px, 2.2vw, 20px); max-width: 620px; margin: 20px auto 30px; }
+  .hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .hero-trust { margin-top: 22px; }
+
+  .teaser-card {
+    background: linear-gradient(180deg, var(--bg-card-2), var(--bg-card));
+    border: 1px solid var(--accent); border-radius: 22px; padding: 30px;
+    box-shadow: var(--shadow); max-width: 640px; margin: 0 auto;
+  }
+  .teaser-tag { font-size: 12px; color: var(--accent-soft); text-transform: uppercase; letter-spacing: 1px; }
+  .teaser-form { margin-top: 18px; }
+  .teaser-fields { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .teaser-result { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 22px; }
+  .teaser-result.show { animation: fadeIn .6s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .tr-card-name { font-size: 22px; color: var(--accent-soft); font-family: Georgia, serif; }
+  .tr-meta { font-size: 13px; color: var(--muted); margin: 2px 0 14px; }
+  .tr-text { font-size: 16px; }
+  .tr-cta { margin-top: 18px; }
+
+  .ico { font-size: 30px; margin-bottom: 8px; }
+  .card h3 { font-size: 19px; margin-bottom: 6px; }
+  .who { color: var(--accent-soft); font-size: 14px; margin-top: 10px; }
+
+  .steps { max-width: 620px; margin: 0 auto; display: grid; gap: 14px; }
+  .step { display: flex; gap: 16px; align-items: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+  .step-n { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent-soft); display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: Georgia, serif; }
+
+  .price-card { text-align: center; }
+  .price-card .price { font-size: 30px; font-weight: 700; color: var(--accent-soft); margin: 6px 0; font-family: Georgia, serif; }
+  .free-banner { text-align: center; background: var(--bg-card); border: 1px dashed var(--accent); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; color: var(--accent-soft); }
+
+  .faq { max-width: 720px; margin: 0 auto; display: grid; gap: 10px; }
+  .faq details { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; }
+  .faq summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+  .faq summary::-webkit-details-marker { color: var(--accent); }
+  .faq details[open] summary { color: var(--accent-soft); margin-bottom: 8px; }
+
+  @media (max-width: 480px) { .teaser-fields { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Заполняем селекты даты рождения
+  const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  const day = document.getElementById('t-day'), month = document.getElementById('t-month'), year = document.getElementById('t-year');
+  for (let d = 1; d <= 31; d++) day.add(new Option(d, d));
+  MONTHS.forEach((m, i) => month.add(new Option(m, i + 1)));
+  const NOW_YEAR = 2025;
+  for (let y = NOW_YEAR; y >= 1940; y--) year.add(new Option(y, y));
+  month.selectedIndex = 0; day.selectedIndex = 0; year.value = 1995;
+
+  const form = document.getElementById('teaser-form');
+  const submit = document.getElementById('t-submit');
+  const box = document.getElementById('teaser-result');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submit.disabled = true; submit.textContent = '🔮 Тасуем колоду…';
+    try {
+      const res = await fetch('/api/teaser', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ day: +day.value, month: +month.value, year: +year.value })
+      });
+      const data = await res.json();
+      box.hidden = false; box.classList.add('show');
+      if (data.status === 'ok') {
+        const orient = data.reversed ? ' (перевёрнутая)' : '';
+        box.innerHTML =
+          '<div class="tr-card-name">🃏 ' + data.card + orient + '</div>' +
+          '<div class="tr-meta">' + data.sign + ' · число пути ' + data.life_path + '</div>' +
+          '<div class="tr-text">' + data.text.replace(/\n/g, '<br>') + '</div>' +
+          '<div class="tr-cta"><a class="btn btn-primary btn-block" href="{{ register_url }}">Зарегистрироваться и получить полный расклад</a></div>';
+        form.style.display = 'none';
+      } else {
+        box.innerHTML = '<p class="note">' + (data.message || data.detail || 'Попробуйте позже.') + '</p>' +
+          '<div class="tr-cta"><a class="btn btn-primary btn-block" href="{{ register_url }}">Зарегистрироваться</a></div>';
+        submit.disabled = false; submit.textContent = '🔮 Узнать, что говорят карты';
+      }
+    } catch (err) {
+      box.hidden = false;
+      box.innerHTML = '<p class="note">Связь с картами прервалась. Попробуйте ещё раз.</p>';
+      submit.disabled = false; submit.textContent = '🔮 Узнать, что говорят карты';
+    }
+  });
+</script>
+{% endblock %}

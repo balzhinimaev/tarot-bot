@@ -1,0 +1,244 @@
+"""FastAPI-приложение: лендинг, тизерное гадание, регистрация и оплата на сайте,
+UTM-аналитика и вебхук Telegram. Сервисы складываются в app.state в lifespan."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+from zoneinfo import ZoneInfo
+
+from aiogram import Bot, Dispatcher
+from aiogram.types import Update
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bot.setup import create_bot, create_dispatcher, on_startup
+from core.config import get_settings
+from core.logging import get_logger, setup_logging
+from core.web_plans import build_web_plans
+from db.base import create_engine, create_session_factory
+from db.repositories import LandingRepository, WebUserRepository
+from services.limit_service import LimitService
+from services.openai_service import OpenAIService
+from services.payment_web_service import build_payment_provider
+from services.sms_service import build_sms_sender
+from services.tarot_service import TarotService
+from services.teaser_service import TeaserService
+from services.web_access_service import WebAccessService
+from web.api import router as api_router
+from web.auth import CurrentWebUser
+from web.landing import UtmTags, build_start_payload, is_bot_user_agent
+
+settings = get_settings()
+setup_logging(settings.log_level)
+logger = get_logger(__name__)
+
+bot: Bot | None = None
+dp: Dispatcher | None = None
+
+_WEB_DIR = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=_WEB_DIR / "templates")
+COVER_PATH = _WEB_DIR.parent / "assets" / "cover.jpg"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global bot, dp
+    engine = create_engine()
+    app.state.session_factory = create_session_factory(engine)
+
+    # Сервисы сайта: тизер, авторизация, расклады, оплата
+    redis = Redis.from_url(settings.redis_url)
+    tarot = TarotService()
+    openai_service = OpenAIService(settings)
+    app.state.settings = settings
+    app.state.redis = redis
+    app.state.tz = ZoneInfo(settings.timezone)
+    app.state.tarot = tarot
+    app.state.openai_service = openai_service
+    app.state.teaser_service = TeaserService(
+        tarot, openai_service, settings.teaser_max_output_tokens
+    )
+    app.state.sms_sender = build_sms_sender(settings)
+    app.state.payment_provider = build_payment_provider(settings)
+    app.state.web_limits = LimitService(
+        redis,
+        free_per_day=settings.free_readings_per_day,
+        timezone=settings.timezone,
+        key_prefix="weblimit",
+    )
+
+    if settings.bot_mode == "webhook":
+        bot = create_bot(settings)
+        dp = create_dispatcher(settings)
+        await on_startup(bot)
+        await bot.set_webhook(
+            url=settings.webhook_url,
+            secret_token=settings.webhook_secret,
+            drop_pending_updates=False,
+        )
+        logger.info("webhook_set", url=settings.webhook_url)
+    yield
+    if bot is not None:
+        await bot.delete_webhook()
+        await bot.session.close()
+    await redis.aclose()
+    await engine.dispose()
+
+
+app = FastAPI(title="Arcana", lifespan=lifespan)
+app.include_router(api_router)
+
+
+async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
+    async with request.app.state.session_factory() as session:
+        yield session
+
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+@app.get("/health")
+async def healthcheck() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post(settings.webhook_path)
+async def telegram_webhook(
+    request: Request,
+    x_telegram_bot_api_secret_token: str | None = Header(default=None),
+) -> dict[str, bool]:
+    """Принимает апдейты от Telegram. Секретный заголовок защищает от подделки."""
+    if bot is None or dp is None:
+        raise HTTPException(status_code=503, detail="Bot is not running in webhook mode")
+    if x_telegram_bot_api_secret_token != settings.webhook_secret:
+        raise HTTPException(status_code=403, detail="Invalid secret token")
+
+    update = Update.model_validate(await request.json(), context={"bot": bot})
+    await dp.feed_update(bot, update)
+    return {"ok": True}
+
+
+# --- Лендинг (Фаза 4) ----------------------------------------------------------
+
+
+def _utm_from_request(request: Request) -> UtmTags:
+    query = request.query_params
+    return UtmTags(
+        source=query.get("utm_source"),
+        medium=query.get("utm_medium"),
+        campaign=query.get("utm_campaign"),
+        content=query.get("utm_content"),
+    )
+
+
+def _cut(value: str | None, limit: int) -> str | None:
+    if not value:
+        return None
+    return value[:limit]
+
+
+async def _record_event(
+    session: AsyncSession, request: Request, event: str, payload: str, utm: UtmTags
+) -> None:
+    """Пишет событие аналитики. Сбой записи не должен ломать страницу."""
+    if is_bot_user_agent(request.headers.get("user-agent")):
+        return
+    try:
+        await LandingRepository(session).add_event(
+            event=event,
+            payload=payload,
+            utm_source=_cut(utm.source, 64),
+            utm_medium=_cut(utm.medium, 64),
+            utm_campaign=_cut(utm.campaign, 64),
+            utm_content=_cut(utm.content, 64),
+            referer=_cut(request.headers.get("referer"), 256),
+        )
+    except Exception:  # noqa: BLE001 — аналитика не критичнее самой страницы
+        logger.warning("landing_event_failed", event_type=event, payload=payload)
+
+
+@app.get("/", response_class=HTMLResponse)
+async def landing(request: Request, session: SessionDep) -> HTMLResponse:
+    """Лендинг. UTM-метки из ссылки превращаются в deep-link payload для /start."""
+    utm = _utm_from_request(request)
+    payload = build_start_payload(utm)
+    await _record_event(session, request, "visit", payload, utm)
+    register_url = f"/register?{request.url.query}" if request.url.query else "/register"
+    return templates.TemplateResponse(
+        request,
+        "landing.html",
+        {
+            "register_url": register_url,
+            "base_url": str(request.base_url),
+            "free_per_day": settings.free_readings_per_day,
+            "price_week": settings.price_sub_week_rub,
+            "price_month": settings.price_sub_month_rub,
+            "price_pack_5": settings.price_pack_5_rub,
+            "price_pack_15": settings.price_pack_15_rub,
+        },
+    )
+
+
+@app.get("/go")
+async def go_to_bot(request: Request, session: SessionDep) -> RedirectResponse:
+    """Фиксирует клик по CTA и уводит в Telegram с deep-link источником."""
+    if not settings.bot_username:
+        raise HTTPException(status_code=503, detail="BOT_USERNAME is not configured")
+    utm = _utm_from_request(request)
+    payload = build_start_payload(utm)
+    await _record_event(session, request, "click", payload, utm)
+    return RedirectResponse(
+        f"https://t.me/{settings.bot_username}?start={payload}", status_code=302
+    )
+
+
+@app.get("/register", response_class=HTMLResponse, response_model=None)
+async def register_page(request: Request, user: CurrentWebUser) -> HTMLResponse | RedirectResponse:
+    """Страница входа/регистрации по телефону. Залогиненных уводим в кабинет."""
+    if user is not None:
+        return RedirectResponse("/account", status_code=302)
+    return templates.TemplateResponse(request, "register.html", {})
+
+
+@app.get("/account", response_class=HTMLResponse, response_model=None)
+async def account_page(request: Request, user: CurrentWebUser) -> HTMLResponse | RedirectResponse:
+    """Личный кабинет: баланс, тарифы и доступные расклады. Только для своих."""
+    if user is None:
+        return RedirectResponse("/register", status_code=302)
+    async with request.app.state.session_factory() as session:
+        web_users = WebUserRepository(session)
+        fresh = await web_users.get_by_id(user.id)
+        if fresh is None:  # сессия указывает на удалённого пользователя
+            return RedirectResponse("/register", status_code=302)
+        access = WebAccessService(request.app.state.web_limits, web_users)
+        status = await access.get_status(fresh)
+    plans = list(build_web_plans(settings).values())
+    spreads = list(request.app.state.tarot.spreads.values())
+    return templates.TemplateResponse(
+        request,
+        "account.html",
+        {
+            "phone": fresh.phone,
+            "status": status,
+            "plans": plans,
+            "spreads": spreads,
+        },
+    )
+
+
+@app.get("/policy", response_class=HTMLResponse)
+async def policy(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request, "policy.html", {"support_contact": settings.support_contact}
+    )
+
+
+@app.get("/static/cover.jpg", include_in_schema=False)
+async def cover() -> FileResponse:
+    if not COVER_PATH.exists():
+        raise HTTPException(status_code=404)
+    return FileResponse(COVER_PATH, media_type="image/jpeg")

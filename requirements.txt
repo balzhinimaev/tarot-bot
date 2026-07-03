@@ -1,0 +1,15 @@
+# Основные зависимости (версии проверены на PyPI 2026-06-12)
+aiogram[redis]==3.28.2
+openai==2.41.1
+fastapi==0.136.3
+uvicorn[standard]==0.49.0
+sqlalchemy[asyncio]==2.0.50
+asyncpg==0.31.0
+alembic==1.18.4
+pydantic-settings==2.14.1
+structlog==26.1.0
+Pillow==12.2.0
+# Шаблоны лендинга (Фаза 4)
+jinja2==3.1.6
+# HTTP-клиент для SMS.ru и ЮKassa (Фаза 5). Также транзитивная зависимость openai.
+httpx==0.28.1

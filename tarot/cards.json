@@ -1,0 +1,784 @@
+{
+  "cards": [
+    {
+      "id": "major_00",
+      "name_ru": "Шут",
+      "name_en": "The Fool",
+      "arcana": "major",
+      "suit": null,
+      "upright": "новые начинания, спонтанность, доверие к жизни, лёгкость, шаг в неизвестное",
+      "reversed": "безрассудство, наивность, страх перемен, опрометчивый шаг, незрелость",
+      "image_path": "assets/cards/major_00.jpg"
+    },
+    {
+      "id": "major_01",
+      "name_ru": "Маг",
+      "name_en": "The Magician",
+      "arcana": "major",
+      "suit": null,
+      "upright": "воля, мастерство, все ресурсы в руках, уверенное действие, концентрация",
+      "reversed": "манипуляция, обман, нереализованный потенциал, распыление сил",
+      "image_path": "assets/cards/major_01.jpg"
+    },
+    {
+      "id": "major_02",
+      "name_ru": "Верховная Жрица",
+      "name_en": "The High Priestess",
+      "arcana": "major",
+      "suit": null,
+      "upright": "интуиция, тайное знание, внутренний голос, созерцание, скрытое до времени",
+      "reversed": "игнорирование интуиции, секреты, поверхностность, скрытые мотивы",
+      "image_path": "assets/cards/major_02.jpg"
+    },
+    {
+      "id": "major_03",
+      "name_ru": "Императрица",
+      "name_en": "The Empress",
+      "arcana": "major",
+      "suit": null,
+      "upright": "изобилие, плодородие, забота, творчество, естественный рост",
+      "reversed": "застой, зависимость от других, гиперопека, творческий блок",
+      "image_path": "assets/cards/major_03.jpg"
+    },
+    {
+      "id": "major_04",
+      "name_ru": "Император",
+      "name_en": "The Emperor",
+      "arcana": "major",
+      "suit": null,
+      "upright": "структура, стабильность, власть, порядок, ответственность, защита",
+      "reversed": "жёсткость, чрезмерный контроль, тирания, отсутствие дисциплины",
+      "image_path": "assets/cards/major_04.jpg"
+    },
+    {
+      "id": "major_05",
+      "name_ru": "Иерофант",
+      "name_en": "The Hierophant",
+      "arcana": "major",
+      "suit": null,
+      "upright": "традиции, наставничество, духовные ориентиры, обучение, проверенный путь",
+      "reversed": "догматизм, слепое следование правилам или бунт против них, ложные авторитеты",
+      "image_path": "assets/cards/major_05.jpg"
+    },
+    {
+      "id": "major_06",
+      "name_ru": "Влюблённые",
+      "name_en": "The Lovers",
+      "arcana": "major",
+      "suit": null,
+      "upright": "любовь, союз, гармония, важный выбор сердцем, единство ценностей",
+      "reversed": "разлад, дисгармония, неверный выбор, искушение, расхождение ценностей",
+      "image_path": "assets/cards/major_06.jpg"
+    },
+    {
+      "id": "major_07",
+      "name_ru": "Колесница",
+      "name_en": "The Chariot",
+      "arcana": "major",
+      "suit": null,
+      "upright": "победа, движение вперёд, контроль над ситуацией, целеустремлённость",
+      "reversed": "потеря контроля, разнонаправленные желания, препятствия, агрессивный напор",
+      "image_path": "assets/cards/major_07.jpg"
+    },
+    {
+      "id": "major_08",
+      "name_ru": "Сила",
+      "name_en": "Strength",
+      "arcana": "major",
+      "suit": null,
+      "upright": "внутренняя сила, мягкое влияние, смелость, терпение, укрощение страстей",
+      "reversed": "неуверенность, подавленные эмоции, слабость воли, сомнение в себе",
+      "image_path": "assets/cards/major_08.jpg"
+    },
+    {
+      "id": "major_09",
+      "name_ru": "Отшельник",
+      "name_en": "The Hermit",
+      "arcana": "major",
+      "suit": null,
+      "upright": "поиск себя, уединение, мудрость, внутренний свет, пауза для осмысления",
+      "reversed": "изоляция, одиночество, отказ от помощи, уход от мира",
+      "image_path": "assets/cards/major_09.jpg"
+    },
+    {
+      "id": "major_10",
+      "name_ru": "Колесо Фортуны",
+      "name_en": "Wheel of Fortune",
+      "arcana": "major",
+      "suit": null,
+      "upright": "поворот судьбы, удача, природные циклы, важные перемены, шанс",
+      "reversed": "полоса неудач, сопротивление переменам, замкнутый круг, упущенный момент",
+      "image_path": "assets/cards/major_10.jpg"
+    },
+    {
+      "id": "major_11",
+      "name_ru": "Справедливость",
+      "name_en": "Justice",
+      "arcana": "major",
+      "suit": null,
+      "upright": "справедливость, баланс, честность, причина и следствие, взвешенное решение",
+      "reversed": "несправедливость, предвзятость, уход от ответственности, самообман",
+      "image_path": "assets/cards/major_11.jpg"
+    },
+    {
+      "id": "major_12",
+      "name_ru": "Повешенный",
+      "name_en": "The Hanged Man",
+      "arcana": "major",
+      "suit": null,
+      "upright": "пауза, взгляд под другим углом, принятие, осознанная жертва ради большего",
+      "reversed": "застой, бессмысленная жертва, нежелание отпустить, потерянное время",
+      "image_path": "assets/cards/major_12.jpg"
+    },
+    {
+      "id": "major_13",
+      "name_ru": "Смерть",
+      "name_en": "Death",
+      "arcana": "major",
+      "suit": null,
+      "upright": "завершение этапа, трансформация, отпускание старого, обновление",
+      "reversed": "страх перемен, цепляние за прошлое, затянувшееся завершение",
+      "image_path": "assets/cards/major_13.jpg"
+    },
+    {
+      "id": "major_14",
+      "name_ru": "Умеренность",
+      "name_en": "Temperance",
+      "arcana": "major",
+      "suit": null,
+      "upright": "баланс, умеренность, терпение, гармоничное соединение противоположностей",
+      "reversed": "крайности, дисбаланс, нетерпение, излишества",
+      "image_path": "assets/cards/major_14.jpg"
+    },
+    {
+      "id": "major_15",
+      "name_ru": "Дьявол",
+      "name_en": "The Devil",
+      "arcana": "major",
+      "suit": null,
+      "upright": "зависимости, сильные привязанности, искушение, иллюзия несвободы",
+      "reversed": "освобождение, осознание зависимости, разрыв оков, возвращение контроля",
+      "image_path": "assets/cards/major_15.jpg"
+    },
+    {
+      "id": "major_16",
+      "name_ru": "Башня",
+      "name_en": "The Tower",
+      "arcana": "major",
+      "suit": null,
+      "upright": "внезапные перемены, крушение иллюзий, освобождение через кризис, прозрение",
+      "reversed": "предотвращённый кризис, страх краха, затянувшееся разрушение старого",
+      "image_path": "assets/cards/major_16.jpg"
+    },
+    {
+      "id": "major_17",
+      "name_ru": "Звезда",
+      "name_en": "The Star",
+      "arcana": "major",
+      "suit": null,
+      "upright": "надежда, вдохновение, исцеление, вера в будущее, спокойствие после бури",
+      "reversed": "разочарование, потеря веры, уныние, отказ от мечты",
+      "image_path": "assets/cards/major_17.jpg"
+    },
+    {
+      "id": "major_18",
+      "name_ru": "Луна",
+      "name_en": "The Moon",
+      "arcana": "major",
+      "suit": null,
+      "upright": "иллюзии, страхи, неопределённость, интуиция, голос подсознания",
+      "reversed": "рассеивание иллюзий, прояснение, выход из тревоги, правда выходит наружу",
+      "image_path": "assets/cards/major_18.jpg"
+    },
+    {
+      "id": "major_19",
+      "name_ru": "Солнце",
+      "name_en": "The Sun",
+      "arcana": "major",
+      "suit": null,
+      "upright": "радость, успех, ясность, жизненная энергия, тепло и открытость",
+      "reversed": "временное уныние, завышенные ожидания, отложенный успех, потускневшая радость",
+      "image_path": "assets/cards/major_19.jpg"
+    },
+    {
+      "id": "major_20",
+      "name_ru": "Суд",
+      "name_en": "Judgement",
+      "arcana": "major",
+      "suit": null,
+      "upright": "переоценка, пробуждение, второй шанс, зов призвания, важный итог",
+      "reversed": "самокритика, сомнения, игнорирование зова перемен, страх оценки",
+      "image_path": "assets/cards/major_20.jpg"
+    },
+    {
+      "id": "major_21",
+      "name_ru": "Мир",
+      "name_en": "The World",
+      "arcana": "major",
+      "suit": null,
+      "upright": "завершение цикла, целостность, достижение цели, гармония, признание",
+      "reversed": "незавершённость, отсутствие точки, поиск короткого пути, почти у цели",
+      "image_path": "assets/cards/major_21.jpg"
+    },
+    {
+      "id": "wands_01",
+      "name_ru": "Туз Жезлов",
+      "name_en": "Ace of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "вдохновение, новый импульс, искра начинания, творческая энергия",
+      "reversed": "задержка старта, отсутствие энергии, нереализованная идея, ложный запал",
+      "image_path": "assets/cards/wands_01.jpg"
+    },
+    {
+      "id": "wands_02",
+      "name_ru": "Двойка Жезлов",
+      "name_en": "Two of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "планирование, выбор пути, взгляд вдаль, мир в руках",
+      "reversed": "страх неизвестного, нерешительность, узкий горизонт, отложенный выбор",
+      "image_path": "assets/cards/wands_02.jpg"
+    },
+    {
+      "id": "wands_03",
+      "name_ru": "Тройка Жезлов",
+      "name_en": "Three of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "расширение, первые результаты, перспективы, корабли на горизонте",
+      "reversed": "задержки, препятствия в планах, ограниченные возможности",
+      "image_path": "assets/cards/wands_03.jpg"
+    },
+    {
+      "id": "wands_04",
+      "name_ru": "Четвёрка Жезлов",
+      "name_en": "Four of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "праздник, стабильность, дом, гармония, заслуженная радость",
+      "reversed": "шаткость основ, разлад дома, отложенное торжество",
+      "image_path": "assets/cards/wands_04.jpg"
+    },
+    {
+      "id": "wands_05",
+      "name_ru": "Пятёрка Жезлов",
+      "name_en": "Five of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "соперничество, конфликт интересов, борьба, здоровая конкуренция",
+      "reversed": "уход от конфликта, разрешение спора, внутренняя борьба",
+      "image_path": "assets/cards/wands_05.jpg"
+    },
+    {
+      "id": "wands_06",
+      "name_ru": "Шестёрка Жезлов",
+      "name_en": "Six of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "победа, признание, успех, триумфальное возвращение",
+      "reversed": "задержка признания, тщеславие, страх падения с пьедестала",
+      "image_path": "assets/cards/wands_06.jpg"
+    },
+    {
+      "id": "wands_07",
+      "name_ru": "Семёрка Жезлов",
+      "name_en": "Seven of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "оборона позиций, стойкость, вызов, отстаивание своего",
+      "reversed": "усталость от борьбы, сдача позиций, ощущение осады",
+      "image_path": "assets/cards/wands_07.jpg"
+    },
+    {
+      "id": "wands_08",
+      "name_ru": "Восьмёрка Жезлов",
+      "name_en": "Eight of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "скорость, быстрые события, новости, стремительное движение",
+      "reversed": "торможение, суета без результата, запаздывающие новости",
+      "image_path": "assets/cards/wands_08.jpg"
+    },
+    {
+      "id": "wands_09",
+      "name_ru": "Девятка Жезлов",
+      "name_en": "Nine of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "выносливость, последний рубеж, осторожность, опыт за плечами",
+      "reversed": "истощение, подозрительность, упрямство, нет сил на финал",
+      "image_path": "assets/cards/wands_09.jpg"
+    },
+    {
+      "id": "wands_10",
+      "name_ru": "Десятка Жезлов",
+      "name_en": "Ten of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "перегрузка, ноша обязательств, тяжёлый труд на финише",
+      "reversed": "сброс груза, делегирование, выгорание, пора отпустить лишнее",
+      "image_path": "assets/cards/wands_10.jpg"
+    },
+    {
+      "id": "wands_page",
+      "name_ru": "Паж Жезлов",
+      "name_en": "Page of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "энтузиазм, хорошие новости, исследование, жажда нового",
+      "reversed": "незрелость, разбросанность, остывший интерес, пустые обещания",
+      "image_path": "assets/cards/wands_page.jpg"
+    },
+    {
+      "id": "wands_knight",
+      "name_ru": "Рыцарь Жезлов",
+      "name_en": "Knight of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "энергия, страсть, смелое движение вперёд, приключение",
+      "reversed": "поспешность, импульсивность, разочарование, прерванный порыв",
+      "image_path": "assets/cards/wands_knight.jpg"
+    },
+    {
+      "id": "wands_queen",
+      "name_ru": "Королева Жезлов",
+      "name_en": "Queen of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "уверенность, харизма, тепло, независимость, вдохновляющая энергия",
+      "reversed": "ревность, требовательность, неуверенность за яркой маской",
+      "image_path": "assets/cards/wands_queen.jpg"
+    },
+    {
+      "id": "wands_king",
+      "name_ru": "Король Жезлов",
+      "name_en": "King of Wands",
+      "arcana": "minor",
+      "suit": "wands",
+      "upright": "лидерство, видение, предприимчивость, способность зажигать других",
+      "reversed": "авторитарность, импульсивные решения, завышенные ожидания",
+      "image_path": "assets/cards/wands_king.jpg"
+    },
+    {
+      "id": "cups_01",
+      "name_ru": "Туз Кубков",
+      "name_en": "Ace of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "новое чувство, эмоциональное начало, любовь, сострадание, открытое сердце",
+      "reversed": "подавленные эмоции, опустошённость, упущенное чувство",
+      "image_path": "assets/cards/cups_01.jpg"
+    },
+    {
+      "id": "cups_02",
+      "name_ru": "Двойка Кубков",
+      "name_en": "Two of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "союз, взаимность, партнёрство, притяжение двух сердец",
+      "reversed": "разлад, дисбаланс в отношениях, разрыв связи, недопонимание",
+      "image_path": "assets/cards/cups_02.jpg"
+    },
+    {
+      "id": "cups_03",
+      "name_ru": "Тройка Кубков",
+      "name_en": "Three of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "дружба, праздник, поддержка близкого круга, совместная радость",
+      "reversed": "сплетни, третий лишний, излишества, поверхностное общение",
+      "image_path": "assets/cards/cups_03.jpg"
+    },
+    {
+      "id": "cups_04",
+      "name_ru": "Четвёрка Кубков",
+      "name_en": "Four of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "апатия, переоценка, упущенные возможности под носом, скука",
+      "reversed": "выход из апатии, новая мотивация, принятие предложения",
+      "image_path": "assets/cards/cups_04.jpg"
+    },
+    {
+      "id": "cups_05",
+      "name_ru": "Пятёрка Кубков",
+      "name_en": "Five of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "утрата, сожаление, фокус на потерянном вместо оставшегося",
+      "reversed": "принятие, прощение, движение дальше, взгляд на уцелевшие кубки",
+      "image_path": "assets/cards/cups_05.jpg"
+    },
+    {
+      "id": "cups_06",
+      "name_ru": "Шестёрка Кубков",
+      "name_en": "Six of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "ностальгия, тёплые воспоминания, человек из прошлого, искренность",
+      "reversed": "застревание в прошлом, идеализация былого, пора отпустить",
+      "image_path": "assets/cards/cups_06.jpg"
+    },
+    {
+      "id": "cups_07",
+      "name_ru": "Семёрка Кубков",
+      "name_en": "Seven of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "иллюзии, множество вариантов, мечтательность, соблазн выбора",
+      "reversed": "ясность, выбор сделан, возвращение к реальности",
+      "image_path": "assets/cards/cups_07.jpg"
+    },
+    {
+      "id": "cups_08",
+      "name_ru": "Восьмёрка Кубков",
+      "name_en": "Eight of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "уход от достигнутого, поиск глубокого смысла, смелое прощание",
+      "reversed": "страх перемен, возвращение назад, незавершённый уход",
+      "image_path": "assets/cards/cups_08.jpg"
+    },
+    {
+      "id": "cups_09",
+      "name_ru": "Девятка Кубков",
+      "name_en": "Nine of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "исполнение желания, удовлетворение, комфорт, заслуженное удовольствие",
+      "reversed": "неудовлетворённость, излишества, пустое удовольствие, желание не радует",
+      "image_path": "assets/cards/cups_09.jpg"
+    },
+    {
+      "id": "cups_10",
+      "name_ru": "Десятка Кубков",
+      "name_en": "Ten of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "семейное счастье, гармония, эмоциональная полнота, дом-радуга",
+      "reversed": "разлад в семье, иллюзия идиллии, незакрытые эмоциональные потребности",
+      "image_path": "assets/cards/cups_10.jpg"
+    },
+    {
+      "id": "cups_page",
+      "name_ru": "Паж Кубков",
+      "name_en": "Page of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "романтические вести, творческий импульс, чуткость, неожиданное чувство",
+      "reversed": "эмоциональная незрелость, обидчивость, пустые фантазии",
+      "image_path": "assets/cards/cups_page.jpg"
+    },
+    {
+      "id": "cups_knight",
+      "name_ru": "Рыцарь Кубков",
+      "name_en": "Knight of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "романтическое предложение, ухаживание, следование зову сердца",
+      "reversed": "непостоянство, красивые слова без дел, разочарование",
+      "image_path": "assets/cards/cups_knight.jpg"
+    },
+    {
+      "id": "cups_queen",
+      "name_ru": "Королева Кубков",
+      "name_en": "Queen of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "эмпатия, забота, развитая интуиция, душевная глубина",
+      "reversed": "эмоциональная зависимость, перепады настроения, растворение в других",
+      "image_path": "assets/cards/cups_queen.jpg"
+    },
+    {
+      "id": "cups_king",
+      "name_ru": "Король Кубков",
+      "name_en": "King of Cups",
+      "arcana": "minor",
+      "suit": "cups",
+      "upright": "эмоциональная зрелость, дипломатия, спокойствие среди волн",
+      "reversed": "подавленные чувства, манипуляция эмоциями, отстранённость",
+      "image_path": "assets/cards/cups_king.jpg"
+    },
+    {
+      "id": "swords_01",
+      "name_ru": "Туз Мечей",
+      "name_en": "Ace of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "ясность, прорыв, истина, новое понимание, острый ум",
+      "reversed": "туман в мыслях, ложная идея, правда, которой избегают",
+      "image_path": "assets/cards/swords_01.jpg"
+    },
+    {
+      "id": "swords_02",
+      "name_ru": "Двойка Мечей",
+      "name_en": "Two of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "трудный выбор, патовая ситуация, нежелание видеть очевидное",
+      "reversed": "выход из тупика, информация раскрывается, назревшее решение",
+      "image_path": "assets/cards/swords_02.jpg"
+    },
+    {
+      "id": "swords_03",
+      "name_ru": "Тройка Мечей",
+      "name_en": "Three of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "душевная боль, разбитое сердце, горькая, но важная правда",
+      "reversed": "исцеление, прощение, выход из боли, раны затягиваются",
+      "image_path": "assets/cards/swords_03.jpg"
+    },
+    {
+      "id": "swords_04",
+      "name_ru": "Четвёрка Мечей",
+      "name_en": "Four of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "отдых, восстановление, осознанная пауза, тишина перед действием",
+      "reversed": "выгорание, вынужденная остановка, пора вернуться к делам",
+      "image_path": "assets/cards/swords_04.jpg"
+    },
+    {
+      "id": "swords_05",
+      "name_ru": "Пятёрка Мечей",
+      "name_en": "Five of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "конфликт, победа любой ценой, потери ради амбиций",
+      "reversed": "примирение, отпустить обиду, осознание цены конфликта",
+      "image_path": "assets/cards/swords_05.jpg"
+    },
+    {
+      "id": "swords_06",
+      "name_ru": "Шестёрка Мечей",
+      "name_en": "Six of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "переход к спокойным водам, отъезд, постепенное улучшение",
+      "reversed": "незавершённый переход, багаж прошлого тянет назад, застревание",
+      "image_path": "assets/cards/swords_06.jpg"
+    },
+    {
+      "id": "swords_07",
+      "name_ru": "Семёрка Мечей",
+      "name_en": "Seven of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "хитрость, стратегия, действие в одиночку, недосказанность",
+      "reversed": "разоблачение, признание, возвращение взятого, совесть",
+      "image_path": "assets/cards/swords_07.jpg"
+    },
+    {
+      "id": "swords_08",
+      "name_ru": "Восьмёрка Мечей",
+      "name_en": "Eight of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "ощущение ловушки, ограничения, связанность собственными мыслями",
+      "reversed": "освобождение, выход из ловушки, границы оказались иллюзией",
+      "image_path": "assets/cards/swords_08.jpg"
+    },
+    {
+      "id": "swords_09",
+      "name_ru": "Девятка Мечей",
+      "name_en": "Nine of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "тревога, бессонные ночи, страхи, накрученные мысли",
+      "reversed": "ослабление тревоги, надежда, страхи сильно преувеличены",
+      "image_path": "assets/cards/swords_09.jpg"
+    },
+    {
+      "id": "swords_10",
+      "name_ru": "Десятка Мечей",
+      "name_en": "Ten of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "болезненное завершение, предательство, дно, после которого только вверх",
+      "reversed": "восстановление, худшее позади, отказ от роли жертвы",
+      "image_path": "assets/cards/swords_10.jpg"
+    },
+    {
+      "id": "swords_page",
+      "name_ru": "Паж Мечей",
+      "name_en": "Page of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "любознательность, наблюдательность, новые идеи, жажда правды",
+      "reversed": "сплетни, поспешные слова, слежка без цели, колкость",
+      "image_path": "assets/cards/swords_page.jpg"
+    },
+    {
+      "id": "swords_knight",
+      "name_ru": "Рыцарь Мечей",
+      "name_en": "Knight of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "стремительность, амбиции, прямота, решительный рывок",
+      "reversed": "безрассудный натиск, агрессия, действие без плана",
+      "image_path": "assets/cards/swords_knight.jpg"
+    },
+    {
+      "id": "swords_queen",
+      "name_ru": "Королева Мечей",
+      "name_en": "Queen of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "ясный ум, независимость, честность, мудрость через опыт",
+      "reversed": "холодность, язвительность, суждение из горького опыта",
+      "image_path": "assets/cards/swords_queen.jpg"
+    },
+    {
+      "id": "swords_king",
+      "name_ru": "Король Мечей",
+      "name_en": "King of Swords",
+      "arcana": "minor",
+      "suit": "swords",
+      "upright": "интеллект, авторитет, объективность, ясные принципы",
+      "reversed": "злоупотребление властью, цинизм, холодный расчёт без сердца",
+      "image_path": "assets/cards/swords_king.jpg"
+    },
+    {
+      "id": "pentacles_01",
+      "name_ru": "Туз Пентаклей",
+      "name_en": "Ace of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "новая возможность, материальное начало, прочный фундамент, дар судьбы",
+      "reversed": "упущенная возможность, шаткий старт, жадность, ложная выгода",
+      "image_path": "assets/cards/pentacles_01.jpg"
+    },
+    {
+      "id": "pentacles_02",
+      "name_ru": "Двойка Пентаклей",
+      "name_en": "Two of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "баланс, жонглирование задачами, гибкость, адаптация к переменам",
+      "reversed": "перегрузка, потеря баланса, хаос в делах и финансах",
+      "image_path": "assets/cards/pentacles_02.jpg"
+    },
+    {
+      "id": "pentacles_03",
+      "name_ru": "Тройка Пентаклей",
+      "name_en": "Three of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "командная работа, мастерство, признание навыков, качественный труд",
+      "reversed": "разлад в команде, посредственность, недооценённость",
+      "image_path": "assets/cards/pentacles_03.jpg"
+    },
+    {
+      "id": "pentacles_04",
+      "name_ru": "Четвёрка Пентаклей",
+      "name_en": "Four of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "сбережение, контроль, стабильность, удержание достигнутого",
+      "reversed": "скупость, страх потери, зажатость блокирует рост",
+      "image_path": "assets/cards/pentacles_04.jpg"
+    },
+    {
+      "id": "pentacles_05",
+      "name_ru": "Пятёрка Пентаклей",
+      "name_en": "Five of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "трудный период, нужда, ощущение, что остался за дверью",
+      "reversed": "выход из кризиса, помощь рядом, восстановление достатка",
+      "image_path": "assets/cards/pentacles_05.jpg"
+    },
+    {
+      "id": "pentacles_06",
+      "name_ru": "Шестёрка Пентаклей",
+      "name_en": "Six of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "щедрость, помощь, справедливый обмен, баланс давать и получать",
+      "reversed": "долги, неравный обмен, помощь с условиями, зависимость",
+      "image_path": "assets/cards/pentacles_06.jpg"
+    },
+    {
+      "id": "pentacles_07",
+      "name_ru": "Семёрка Пентаклей",
+      "name_en": "Seven of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "терпение, ожидание плодов, оценка вложенных усилий",
+      "reversed": "нетерпение, ощущение напрасных усилий, сомнения в выбранном пути",
+      "image_path": "assets/cards/pentacles_07.jpg"
+    },
+    {
+      "id": "pentacles_08",
+      "name_ru": "Восьмёрка Пентаклей",
+      "name_en": "Eight of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "усердие, обучение, оттачивание мастерства, преданность делу",
+      "reversed": "рутина, работа без души, потеря интереса к делу",
+      "image_path": "assets/cards/pentacles_08.jpg"
+    },
+    {
+      "id": "pentacles_09",
+      "name_ru": "Девятка Пентаклей",
+      "name_en": "Nine of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "самодостаточность, комфорт, заслуженное изобилие, независимость",
+      "reversed": "зависимость от чужих ресурсов, показная роскошь, одиночество в достатке",
+      "image_path": "assets/cards/pentacles_09.jpg"
+    },
+    {
+      "id": "pentacles_10",
+      "name_ru": "Десятка Пентаклей",
+      "name_en": "Ten of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "наследие, семейное благополучие, прочный долгосрочный итог",
+      "reversed": "семейные споры о ресурсах, нестабильность, риск потерять накопленное",
+      "image_path": "assets/cards/pentacles_10.jpg"
+    },
+    {
+      "id": "pentacles_page",
+      "name_ru": "Паж Пентаклей",
+      "name_en": "Page of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "обучение, практичная идея, первые шаги к материальной цели",
+      "reversed": "прокрастинация, нереалистичные планы, упущенный шанс",
+      "image_path": "assets/cards/pentacles_page.jpg"
+    },
+    {
+      "id": "pentacles_knight",
+      "name_ru": "Рыцарь Пентаклей",
+      "name_en": "Knight of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "методичность, надёжность, упорный труд, медленно, но верно",
+      "reversed": "застой, перфекционизм, скука, топтание на месте",
+      "image_path": "assets/cards/pentacles_knight.jpg"
+    },
+    {
+      "id": "pentacles_queen",
+      "name_ru": "Королева Пентаклей",
+      "name_en": "Queen of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "практичная забота, уют, ресурсность, умение совмещать дом и дело",
+      "reversed": "растворение в заботах, материализм, запущенные свои потребности",
+      "image_path": "assets/cards/pentacles_queen.jpg"
+    },
+    {
+      "id": "pentacles_king",
+      "name_ru": "Король Пентаклей",
+      "name_en": "King of Pentacles",
+      "arcana": "minor",
+      "suit": "pentacles",
+      "upright": "достаток, деловая хватка, надёжность, щедрый покровитель",
+      "reversed": "упрямство в делах, жадность, статус ради статуса",
+      "image_path": "assets/cards/pentacles_king.jpg"
+    }
+  ]
+}

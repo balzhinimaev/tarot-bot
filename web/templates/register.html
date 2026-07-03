@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Вход в Arcana{% endblock %}
+{% block nav_action %}<a class="nav-link" href="/">На главную</a>{% endblock %}
+
+{% block body %}
+<div class="wrap">
+  <section class="auth">
+    <div class="auth-card card">
+      <h2 style="margin-bottom:6px;">Вход в Arcana</h2>
+      <p class="note center" style="margin-bottom:22px;">Регистрация по номеру телефона — пароль не нужен.</p>
+
+      <!-- Шаг 1: телефон -->
+      <form id="phone-form">
+        <label class="lbl" for="phone">Номер телефона</label>
+        <input id="phone" class="field" type="tel" inputmode="tel" placeholder="+7 999 123‑45‑67" autocomplete="tel" required>
+        <button type="submit" class="btn btn-primary btn-block" id="phone-submit" style="margin-top:16px;">Получить код</button>
+      </form>
+
+      <!-- Шаг 2: код -->
+      <form id="code-form" hidden>
+        <label class="lbl" for="code">Код из SMS</label>
+        <input id="code" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="• • • • •" required>
+        <button type="submit" class="btn btn-primary btn-block" id="code-submit" style="margin-top:16px;">Войти</button>
+        <p class="note center" style="margin-top:12px;"><a href="#" id="change-phone">Изменить номер</a></p>
+      </form>
+
+      <p id="auth-error" class="auth-error" hidden></p>
+      <p class="note center" style="margin-top:20px;">Нажимая «Войти», вы соглашаетесь с
+        <a href="/policy">условиями и политикой конфиденциальности</a>.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth { padding: 30px 0 60px; }
+  .auth-card { max-width: 420px; margin: 0 auto; box-shadow: var(--shadow); }
+  .auth-error { color: #ff9a9a; text-align: center; margin-top: 14px; font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const phoneForm = document.getElementById('phone-form');
+  const codeForm = document.getElementById('code-form');
+  const phoneInput = document.getElementById('phone');
+  const codeInput = document.getElementById('code');
+  const phoneSubmit = document.getElementById('phone-submit');
+  const codeSubmit = document.getElementById('code-submit');
+  const errorBox = document.getElementById('auth-error');
+
+  function showError(msg) { errorBox.hidden = false; errorBox.textContent = msg; }
+  function clearError() { errorBox.hidden = true; }
+
+  async function postJSON(url, body) {
+    const res = await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok, data };
+  }
+
+  phoneForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); clearError();
+    phoneSubmit.disabled = true; phoneSubmit.textContent = 'Отправляем…';
+    const { ok, data } = await postJSON('/api/auth/request-code', { phone: phoneInput.value });
+    if (ok) {
+      phoneForm.hidden = true; codeForm.hidden = false; codeInput.focus();
+    } else {
+      showError(data.detail || 'Не удалось отправить код.');
+    }
+    phoneSubmit.disabled = false; phoneSubmit.textContent = 'Получить код';
+  });
+
+  codeForm.addEventListener('submit', async (e) => {
+    e.preventDefault(); clearError();
+    codeSubmit.disabled = true; codeSubmit.textContent = 'Проверяем…';
+    const { ok, data } = await postJSON('/api/auth/verify' + location.search,
+      { phone: phoneInput.value, code: codeInput.value });
+    if (ok && data.redirect) {
+      window.location.href = data.redirect;
+    } else {
+      showError(data.detail || 'Неверный код.');
+      codeSubmit.disabled = false; codeSubmit.textContent = 'Войти';
+    }
+  });
+
+  document.getElementById('change-phone').addEventListener('click', (e) => {
+    e.preventDefault(); clearError();
+    codeForm.hidden = true; phoneForm.hidden = false; phoneInput.focus();
+  });
+</script>
+{% endblock %}
