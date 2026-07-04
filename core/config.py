@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     broadcast_per_second: float = 20.0
     # Контакт поддержки для /paysupport (например @username)
     support_contact: str = ""
+    # Счётчик Яндекс Метрики на лендинге (пусто — не подключать)
+    yandex_metrika_id: str = ""
 
     log_level: str = "INFO"
 

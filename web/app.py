@@ -1,6 +1,7 @@
 """FastAPI-приложение: лендинг, тизерное гадание, регистрация и оплата на сайте,
 UTM-аналитика и вебхук Telegram. Сервисы складываются в app.state в lifespan."""
 
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -42,6 +43,7 @@ dp: Dispatcher | None = None
 _WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=_WEB_DIR / "templates")
 COVER_PATH = _WEB_DIR.parent / "assets" / "cover.jpg"
+CARDS_DIR = _WEB_DIR.parent / "assets" / "cards"
 
 
 @asynccontextmanager
@@ -170,18 +172,18 @@ async def landing(request: Request, session: SessionDep) -> HTMLResponse:
     utm = _utm_from_request(request)
     payload = build_start_payload(utm)
     await _record_event(session, request, "visit", payload, utm)
-    register_url = f"/register?{request.url.query}" if request.url.query else "/register"
+    # Все CTA ведут в Telegram через /go (запись клика + deep-link), UTM сохраняются
+    go_url = f"/go?{request.url.query}" if request.url.query else "/go"
     return templates.TemplateResponse(
         request,
         "landing.html",
         {
-            "register_url": register_url,
+            "go_url": go_url,
             "base_url": str(request.base_url),
             "free_per_day": settings.free_readings_per_day,
-            "price_week": settings.price_sub_week_rub,
-            "price_month": settings.price_sub_month_rub,
-            "price_pack_5": settings.price_pack_5_rub,
-            "price_pack_15": settings.price_pack_15_rub,
+            "bot_username": settings.bot_username,
+            "support_contact": settings.support_contact,
+            "metrika_id": settings.yandex_metrika_id,
         },
     )
 
@@ -244,4 +246,27 @@ async def policy(request: Request) -> HTMLResponse:
 async def cover() -> FileResponse:
     if not COVER_PATH.exists():
         raise HTTPException(status_code=404)
-    return FileResponse(COVER_PATH, media_type="image/jpeg")
+    return FileResponse(
+        COVER_PATH,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+# Имена файлов карт: major_00..major_21, <suit>_01..10 и _page/_knight/_queen/_king
+_CARD_FILE_RE = re.compile(r"^[a-z]+_(?:\d{2}|page|knight|queen|king)\.jpg$")
+
+
+@app.get("/static/cards/{name}", include_in_schema=False)
+async def card_image(name: str) -> FileResponse:
+    """Картинки карт для лендинга. Строгий whitelist имени — защита от traversal."""
+    if not _CARD_FILE_RE.match(name):
+        raise HTTPException(status_code=404)
+    path = CARDS_DIR / name
+    if not path.exists():
+        raise HTTPException(status_code=404)
+    return FileResponse(
+        path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )

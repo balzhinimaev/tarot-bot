@@ -3,12 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Arcana — персональные расклады таро онлайн{% endblock %}</title>
-  <meta name="description" content="{% block description %}Личные расклады таро онлайн: карта дня, любовь, отношения, ответ на любой вопрос. Тёплые и глубокие толкования за минуту.{% endblock %}">
-  <meta property="og:title" content="Arcana — расклады таро онлайн">
-  <meta property="og:description" content="Карта дня, любовь, ответ на любой вопрос. Личные толкования за минуту.">
+  <title>{% block title %}Arcana — расклад Таро на ваш вопрос за 30 секунд{% endblock %}</title>
+  <meta name="description" content="{% block description %}Персональный расклад Таро в Telegram: карта дня, любовь, ответ на свой вопрос. Живое толкование по 78 картам — бесплатно, без регистрации и номера телефона. 18+{% endblock %}">
+  <meta property="og:title" content="Arcana — расклад Таро на ваш вопрос за 30 секунд">
+  <meta property="og:description" content="Карта дня, любовь, свой вопрос. Живое толкование в Telegram — бесплатно. 18+">
   <meta property="og:type" content="website">
   {% block og_image %}<meta property="og:image" content="{{ base_url }}static/cover.jpg">{% endblock %}
+  {% if metrika_id %}
+  <!-- Яндекс Метрика: счётчик + цели cta_click / teaser_done -->
+  <script>
+    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],
+    k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
+    ym({{ metrika_id }}, "init", { clickmap:true, trackLinks:true, accurateTrackBounce:true });
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/{{ metrika_id }}" style="position:absolute;left:-9999px;" alt=""></div></noscript>
+  {% endif %}
   <style>
     :root {
       --bg: #0e0b18;
@@ -115,9 +126,13 @@
   {% block body %}{% endblock %}
   <div class="wrap">
     <footer>
-      <p>Расклады носят развлекательный характер и являются инструментом саморефлексии,
-        а не предсказанием судьбы или руководством к действию. 18+</p>
-      <p style="margin-top:10px;"><a href="/policy">Политика конфиденциальности и условия</a></p>
+      <p><b>18+</b> · Развлекательный сервис. Расклады являются инструментом саморефлексии
+        и взглядом на ситуацию под новым углом — не предсказанием, не консультацией
+        и не гарантией какого-либо результата.</p>
+      <p style="margin-top:10px;">
+        <a href="/policy">Политика конфиденциальности и условия</a>
+        {% if support_contact %} · Поддержка: {{ support_contact }}{% endif %}
+      </p>
     </footer>
   </div>
   <script>
@@ -126,6 +141,14 @@
       entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
     }, { threshold: 0.12 });
     document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    // Цели Метрики: любой элемент с data-goal шлёт reachGoal при клике
+    window.goal = function (name) {
+      if (typeof ym === 'function') ym({{ metrika_id or 0 }}, 'reachGoal', name);
+    };
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-goal]');
+      if (el) window.goal(el.dataset.goal);
+    });
   </script>
   {% block scripts %}{% endblock %}
 </body>

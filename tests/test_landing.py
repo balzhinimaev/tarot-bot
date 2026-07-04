@@ -95,19 +95,48 @@ def test_landing_renders_and_records_visit():
     response = client.get("/?utm_source=vk&utm_campaign=spring", headers=HUMAN_UA)
     assert response.status_code == 200
     assert "Arcana" in response.text
-    # CTA ведёт на регистрацию с сохранением UTM, не в Telegram
-    assert "/register?utm_source=vk&amp;utm_campaign=spring" in response.text
+    # CTA ведёт в Telegram через /go с сохранением UTM
+    assert "/go?utm_source=vk&amp;utm_campaign=spring" in response.text
     assert len(fake.added) == 1
     event = fake.added[0]
     assert (event.event, event.payload) == ("visit", "lp-vk-spring")
     assert event.utm_source == "vk"
 
 
-def test_landing_has_no_telegram_or_stars():
+def test_landing_funnels_to_bot():
+    """Лендинг продаёт бота: Telegram упомянут, CTA — /go, регистрации по SMS нет."""
     client, _ = make_client()
-    text = client.get("/", headers=HUMAN_UA).text.lower()
-    for forbidden in ("telegram", "t.me", "stars", "звёзд", "звезд", "⭐"):
-        assert forbidden not in text, f"лендинг не должен упоминать {forbidden!r}"
+    text = client.get("/", headers=HUMAN_UA).text
+    assert "Telegram" in text
+    assert 'href="/go"' in text
+    assert "/register" not in text
+    # Требование Директа для темы гаданий: никаких гарантий результата
+    assert "гарант" not in text.lower() or "не гарантией" in text.lower()
+    assert "18+" in text
+
+
+def test_landing_has_no_metrika_without_id():
+    client, _ = make_client()
+    text = client.get("/", headers=HUMAN_UA).text
+    assert "mc.yandex.ru" not in text
+
+
+def test_landing_has_metrika_with_id(monkeypatch):
+    monkeypatch.setattr(app_settings, "yandex_metrika_id", "12345678")
+    client, _ = make_client()
+    text = client.get("/", headers=HUMAN_UA).text
+    assert "mc.yandex.ru/metrika/tag.js" in text
+    assert "12345678" in text
+
+
+def test_card_static_whitelist():
+    client, _ = make_client()
+    ok = client.get("/static/cards/major_00.jpg")
+    assert ok.status_code == 200
+    assert ok.headers["cache-control"] == "public, max-age=86400"
+    assert client.get("/static/cards/queen_of_nowhere.png").status_code == 404
+    assert client.get("/static/cards/..%2F..%2F.env").status_code == 404
+    assert client.get("/static/cards/nope_99.jpg").status_code == 404
 
 
 def test_landing_skips_bot_visits():
