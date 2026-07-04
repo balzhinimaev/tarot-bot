@@ -52,7 +52,7 @@ class AccessService:
     async def get_status(self, user: User) -> AccessStatus:
         return AccessStatus(
             subscription=await self.subscription_repo.get_active(user.id),
-            free_remaining=await self.limits.get_remaining(user.tg_id),
+            free_remaining=await self.limits.get_remaining(user.id),
             paid_readings=user.paid_readings,
             bonus_readings=user.bonus_readings,
         )
@@ -65,8 +65,8 @@ class AccessService:
         """Списывает один расклад. Возвращает источник списания или None, если нечего списать."""
         if await self.subscription_repo.get_active(user.id) is not None:
             return SOURCE_SUBSCRIPTION
-        if await self.limits.check_available(user.tg_id):
-            await self.limits.consume(user.tg_id)
+        if await self.limits.check_available(user.id):
+            await self.limits.consume(user.id)
             return SOURCE_FREE
         if await self.user_repo.consume_paid_reading(user):
             return SOURCE_PAID
@@ -77,7 +77,7 @@ class AccessService:
     async def refund(self, user: User, source: str | None) -> None:
         """Возвращает списанный расклад тому же источнику (после сбоя генерации)."""
         if source == SOURCE_FREE:
-            await self.limits.refund(user.tg_id)
+            await self.limits.refund(user.id)
         elif source == SOURCE_PAID:
             await self.user_repo.add_paid_readings(user, 1)
         elif source == SOURCE_BONUS:

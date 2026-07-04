@@ -14,7 +14,7 @@ import httpx
 from core.config import Settings
 from core.logging import get_logger
 from core.web_plans import WebPlan, build_web_plans
-from db.repositories import WebPaymentRepository, WebUserRepository
+from db.repositories import PaymentRepository, SubscriptionRepository, UserRepository
 
 logger = get_logger(__name__)
 
@@ -101,61 +101,68 @@ def build_payment_provider(settings: Settings) -> PaymentProvider:
 
 
 class WebBilling:
-    """Оркестрация покупки: создание платежа и идемпотентное начисление."""
+    """Оркестрация покупки на сайте: платежи и начисления — в ЕДИНЫЕ таблицы бота.
+
+    Pending-запись живёт в payments (idempotency_key = id платежа у провайдера),
+    начисление — через subscriptions/users, как у Stars-платежей бота.
+    """
 
     def __init__(
         self,
         provider: PaymentProvider,
         settings: Settings,
-        web_users: WebUserRepository,
-        web_payments: WebPaymentRepository,
+        user_repo: UserRepository,
+        subscription_repo: SubscriptionRepository,
+        payment_repo: PaymentRepository,
     ) -> None:
         self.provider = provider
         self.settings = settings
         self.plans = build_web_plans(settings)
-        self.web_users = web_users
-        self.web_payments = web_payments
+        self.user_repo = user_repo
+        self.subscription_repo = subscription_repo
+        self.payment_repo = payment_repo
 
     def get_plan(self, plan_id: str) -> WebPlan | None:
         return self.plans.get(plan_id)
 
-    async def create_checkout(self, web_user_id: int, plan: WebPlan) -> str:
+    async def create_checkout(self, user_id: int, plan: WebPlan) -> str:
         """Создаёт платёж у провайдера, пишет pending-запись, возвращает URL оплаты."""
-        idempotency_key = f"{web_user_id}-{plan.id}-{secrets.token_hex(8)}"
-        return_url = f"{self.settings.site_url}/account"
+        idempotency_key = f"{user_id}-{plan.id}-{secrets.token_hex(8)}"
+        return_url = f"{self.settings.site_url}/app"
         created = await self.provider.create_payment(plan, return_url, idempotency_key)
-        await self.web_payments.create(
-            web_user_id=web_user_id,
+        await self.payment_repo.create(
+            user_id=user_id,
             plan=plan.id,
-            amount_rub=plan.price_rub,
+            amount=plan.price_rub,
+            currency="RUB",
             provider=self.provider.name,
-            provider_payment_id=created.provider_payment_id,
             status="pending",
+            idempotency_key=created.provider_payment_id,
         )
         return created.confirmation_url
 
     async def mark_failed(self, provider_payment_id: str) -> bool:
         """Помечает отменённый/просроченный платёж. Успешные не трогаем."""
-        payment = await self.web_payments.get_by_provider_id(provider_payment_id)
+        payment = await self.payment_repo.get_by_charge_id(provider_payment_id)
         if payment is None or payment.status != "pending":
             return False
-        await self.web_payments.set_status(payment, "failed")
+        await self.payment_repo.set_status(payment, "failed")
         logger.info("web_payment_canceled", payment_id=provider_payment_id)
         return True
 
     async def fulfill(self, provider_payment_id: str) -> bool:
         """Начисляет покупку один раз. True — начислили сейчас, False — нечего/уже."""
-        payment = await self.web_payments.get_by_provider_id(provider_payment_id)
+        payment = await self.payment_repo.get_by_charge_id(provider_payment_id)
         if payment is None or payment.status == "success":
             return False
-        plan = self.plans.get(payment.plan)
-        user = await self.web_users.get_by_id(payment.web_user_id)
+        plan = self.plans.get(payment.plan or "")
+        user = await self.user_repo.get_by_id(payment.user_id)
         if plan is None or user is None:
             return False
         if plan.is_subscription:
-            await self.web_users.extend_subscription(user, plan.subscription_days)
+            await self.subscription_repo.add(user.id, plan.id, plan.subscription_days)
         if plan.paid_readings:
-            await self.web_users.add_paid_readings(user, plan.paid_readings)
-        await self.web_payments.set_status(payment, "success")
+            await self.user_repo.add_paid_readings(user, plan.paid_readings)
+        await self.payment_repo.set_status(payment, "success")
         logger.info("web_payment_fulfilled", payment_id=provider_payment_id, plan=plan.id)
         return True

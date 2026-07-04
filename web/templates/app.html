@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% block title %}Arcana — кабинет{% endblock %}
+{% block nav_action %}<a class="nav-link" href="#" id="logout">Выйти</a>{% endblock %}
+
+{% block body %}
+<div class="wrap">
+
+  <!-- Шапка: приветствие + балансы -->
+  <section class="cab-top">
+    <h2 style="text-align:left;">✨ {{ display_name or email }}</h2>
+    <div class="balance card" id="balance">
+      <div><b id="bal-free">{{ status.free_remaining }}</b><span>беспл. сегодня</span></div>
+      <div><b id="bal-paid">{{ status.paid_readings }}</b><span>купленных</span></div>
+      <div><b id="bal-bonus">{{ status.bonus_readings }}</b><span>бонусных</span></div>
+      <div><b id="bal-sub">{% if status.has_subscription %}∞{% else %}—{% endif %}</b><span id="bal-sub-label">{% if status.has_subscription %}подписка{% else %}без подписки{% endif %}</span></div>
+    </div>
+  </section>
+
+  <!-- Табы -->
+  <nav class="tabs">
+    <button class="tab active" data-tab="reading">🔮 Расклад</button>
+    <button class="tab" data-tab="history">📜 История</button>
+    <button class="tab" data-tab="profile">👤 Профиль</button>
+    <button class="tab" data-tab="plans">💎 Тарифы</button>
+  </nav>
+
+  <!-- ТАБ: Расклад -->
+  <section id="tab-reading">
+    <div class="spreads-grid">
+      {% for s in spreads %}
+      <button class="spread-tile" data-id="{{ s.id }}" data-q="{{ s.question_mode }}" data-premium="{{ 1 if s.premium else 0 }}" data-title="{{ s.title }}">
+        <span class="s-emoji">{{ s.emoji }}</span>
+        <span class="s-title">{{ s.title }}{% if s.premium %} <span class="s-badge">по подписке</span>{% endif %}</span>
+        <span class="s-desc note">{{ s.description }}</span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <div id="q-wrap" class="card" hidden>
+      <label class="lbl" for="question">Ваш вопрос <span id="q-hint" class="note"></span></label>
+      <input id="question" class="field" maxlength="500" placeholder="Например: как будут развиваться мои отношения с…">
+      <button class="btn btn-primary btn-block" id="do-reading" style="margin-top:14px;">🔮 Разложить карты</button>
+      <p id="reading-error" class="err" hidden></p>
+    </div>
+
+    <div id="reading-result" class="card rr" hidden></div>
+  </section>
+
+  <!-- ТАБ: История -->
+  <section id="tab-history" hidden>
+    <ul id="history-list" class="h-list"></ul>
+    <p id="history-empty" class="note center" hidden>Раскладов пока нет — самое время сделать первый ✨</p>
+    <div id="history-detail" class="card rr" hidden></div>
+  </section>
+
+  <!-- ТАБ: Профиль -->
+  <section id="tab-profile" hidden>
+    <form id="profile-form" class="card" style="max-width:480px;margin:0 auto;">
+      <p class="note" style="margin-bottom:16px;">Имя и дата рождения делают расклады персональнее:
+        карты учитывают ваш знак зодиака и число жизненного пути.</p>
+      <label class="lbl" for="p-name">Как к вам обращаться</label>
+      <input id="p-name" class="field" maxlength="64" value="{{ display_name or '' }}" placeholder="Имя">
+      <label class="lbl" for="p-birth" style="margin-top:14px;">Дата рождения</label>
+      <input id="p-birth" class="field" value="{{ birth_date }}" placeholder="ДД.ММ.ГГГГ" inputmode="numeric">
+      <label class="lbl" style="margin-top:14px;">Тон толкований</label>
+      <div class="tone-pills">
+        {% for tone_id, tone_title in tones.items() %}
+        <label class="pill"><input type="radio" name="tone" value="{{ tone_id }}" {% if tone == tone_id %}checked{% endif %}><span>{{ tone_title }}</span></label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:18px;">Сохранить</button>
+      <p id="p-status" class="note center" style="margin-top:12px;" hidden></p>
+    </form>
+  </section>
+
+  <!-- ТАБ: Тарифы -->
+  <section id="tab-plans" hidden>
+    <div class="free-note card">🎁 Каждый день — {{ free_limit }} расклада бесплатно. Тарифы нужны для безлимита,
+      Кельтского креста и запаса раскладов.</div>
+    <div class="grid grid-2">
+      {% for p in plans %}
+      <div class="card price-card">
+        <h3>{{ p.title }}</h3>
+        <div class="price">{{ p.price_rub }} ₽</div>
+        <p class="note">{% if p.is_subscription %}безлимит + премиум-расклады на {{ p.subscription_days }} дн.{% else %}+{{ p.paid_readings }} раскладов, не сгорают{% endif %}</p>
+        <button class="btn btn-primary btn-block buy" data-plan="{{ p.id }}">Купить</button>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note center" style="margin-top:14px;">Оплата банковской картой. После оплаты вы вернётесь в кабинет.</p>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .cab-top { padding: 10px 0 6px; }
+  .balance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; padding: 14px; margin-top: 14px; }
+  .balance b { display: block; font-size: 22px; color: var(--accent-soft); font-family: Georgia, serif; }
+  .balance span { font-size: 11.5px; color: var(--muted); }
+
+  .tabs { display: flex; gap: 8px; margin: 18px 0 6px; overflow-x: auto; }
+  .tab { flex: 1; padding: 11px 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card);
+         color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: inherit; }
+  .tab.active { color: var(--accent-soft); border-color: var(--accent); background: rgba(201,163,92,.08); }
+
+  .spreads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+  .spread-tile { text-align: left; padding: 16px; border-radius: var(--radius); border: 1px solid var(--border);
+                 background: linear-gradient(180deg, var(--bg-card-2), var(--bg-card)); cursor: pointer; color: var(--text);
+                 display: flex; flex-direction: column; gap: 6px; font-family: inherit; transition: border-color .15s, transform .15s; }
+  .spread-tile:hover { transform: translateY(-2px); }
+  .spread-tile.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .s-emoji { font-size: 26px; }
+  .s-title { font-weight: 700; font-size: 16px; }
+  .s-badge { font-size: 10.5px; color: var(--accent-soft); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 8px; vertical-align: 2px; }
+  .s-desc { font-size: 13px; }
+
+  #q-wrap { margin-top: 16px; }
+  .err { color: #ff9a9a; margin-top: 12px; font-size: 14px; }
+
+  .rr { margin-top: 18px; }
+  .rr h3 { margin-bottom: 12px; font-size: 20px; }
+  .rr-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .rr-fig { margin: 0; text-align: center; width: 96px; }
+  .rr-fig img { width: 96px; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .rr-fig img.rev { transform: rotate(180deg); }
+  .rr-fig figcaption { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+  .rr-text { font-size: 15.5px; line-height: 1.7; }
+  .rr-text blockquote { border-left: 3px solid var(--accent); padding-left: 12px; margin: 10px 0; color: var(--muted); }
+  .fu { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .fu-q { font-size: 14px; color: var(--accent-soft); margin-bottom: 8px; }
+
+  .h-list { list-style: none; padding: 0; margin-top: 14px; display: grid; gap: 8px; }
+  .h-item { padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card);
+            cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+  .h-item:hover { border-color: var(--accent); }
+  .h-date { color: var(--muted); font-size: 12.5px; margin-left: auto; white-space: nowrap; }
+  .h-q { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+
+  .tone-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill input { display: none; }
+  .pill span { display: inline-block; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border);
+               background: var(--bg-card); cursor: pointer; font-size: 14px; }
+  .pill input:checked + span { border-color: var(--accent); color: var(--accent-soft); background: rgba(201,163,92,.1); }
+
+  .free-note { margin: 14px 0 16px; text-align: center; border-style: dashed; border-color: var(--accent); color: var(--accent-soft); }
+  .price-card { text-align: center; }
+  .price-card .price { font-size: 30px; font-weight: 700; color: var(--accent-soft); margin: 6px 0; font-family: Georgia, serif; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // --- Утилиты ---
+  async function postJSON(url, body) {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    let data = {}; try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok, status: res.status, data };
+  }
+  async function getJSON(url) {
+    const res = await fetch(url);
+    let data = {}; try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  // --- Табы ---
+  const tabs = document.querySelectorAll('.tab');
+  function switchTab(name) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    ['reading', 'history', 'profile', 'plans'].forEach(n => {
+      document.getElementById('tab-' + n).hidden = n !== name;
+    });
+    if (name === 'history') loadHistory();
+  }
+  tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+  // --- Балансы ---
+  async function refreshBalances() {
+    const { ok, data } = await getJSON('/api/me');
+    if (!ok) return;
+    const b = data.balances;
+    document.getElementById('bal-free').textContent = b.free_remaining;
+    document.getElementById('bal-paid').textContent = b.paid;
+    document.getElementById('bal-bonus').textContent = b.bonus;
+    document.getElementById('bal-sub').textContent = b.has_subscription ? '∞' : '—';
+    document.getElementById('bal-sub-label').textContent =
+      b.has_subscription ? ('до ' + (b.subscription_until || '')) : 'без подписки';
+  }
+
+  // --- Выбор расклада ---
+  let selectedSpread = null;
+  const qWrap = document.getElementById('q-wrap');
+  const qInput = document.getElementById('question');
+  const qHint = document.getElementById('q-hint');
+  const readingError = document.getElementById('reading-error');
+  document.querySelectorAll('.spread-tile').forEach(tile => {
+    tile.addEventListener('click', () => {
+      document.querySelectorAll('.spread-tile').forEach(t => t.classList.remove('selected'));
+      tile.classList.add('selected');
+      selectedSpread = tile.dataset;
+      readingError.hidden = true;
+      qWrap.hidden = false;
+      const mode = tile.dataset.q;
+      qInput.parentElement.querySelectorAll('label, #question').forEach(el => {
+        el.style.display = mode === 'none' ? 'none' : '';
+      });
+      qHint.textContent = mode === 'required' ? '(обязательно)' : mode === 'optional' ? '(по желанию)' : '';
+      qWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
+  // --- Рендер расклада ---
+  function renderReading(data, container, withFollowUp) {
+    const cardsHtml = data.cards.map(c =>
+      '<figure class="rr-fig"><img src="' + c.thumb + '" alt="" class="' + (c.reversed ? 'rev' : '') + '">' +
+      '<figcaption>' + c.position + '<br><b>' + c.name + (c.reversed ? ' (перев.)' : '') + '</b></figcaption></figure>'
+    ).join('');
+    let html = '<h3>' + (data.spread.emoji || data.emoji || '🃏') + ' ' + (data.spread.title || data.spread_title) + '</h3>';
+    if (data.question) html += '<p class="fu-q">💬 ' + escapeHtml(data.question) + '</p>';
+    html += '<div class="rr-cards">' + cardsHtml + '</div>';
+    html += '<div class="rr-text">' + data.interpretation + '</div>';
+    if (data.follow_up_question && data.follow_up_answer) {
+      html += '<div class="fu"><div class="fu-q">💬 Уточнение: ' + escapeHtml(data.follow_up_question) + '</div>' +
+              '<div class="rr-text">' + data.follow_up_answer + '</div></div>';
+    } else if (withFollowUp && data.follow_up_available) {
+      html += '<div class="fu" id="fu-wrap">' +
+              '<label class="lbl">Один уточняющий вопрос по этому раскладу — бесплатно</label>' +
+              '<input class="field" id="fu-question" maxlength="500" placeholder="Что уточнить?">' +
+              '<button class="btn btn-ghost btn-block" id="fu-send" style="margin-top:10px;">💬 Уточнить по раскладу</button>' +
+              '<p class="err" id="fu-error" hidden></p></div>';
+    }
+    container.innerHTML = html;
+    container.hidden = false;
+    const fuSend = container.querySelector('#fu-send');
+    if (fuSend) fuSend.addEventListener('click', () => sendFollowUp(data.reading_id || data.id, container));
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // --- Сделать расклад ---
+  const doReadingBtn = document.getElementById('do-reading');
+  doReadingBtn.addEventListener('click', async () => {
+    if (!selectedSpread) return;
+    readingError.hidden = true;
+    const question = selectedSpread.q === 'none' ? null : qInput.value.trim() || null;
+    if (selectedSpread.q === 'required' && !question) {
+      readingError.textContent = 'Для этого расклада нужен вопрос.'; readingError.hidden = false; return;
+    }
+    doReadingBtn.disabled = true; doReadingBtn.textContent = '🃏 Тасуем колоду и читаем карты…';
+    const { ok, status, data } = await postJSON('/api/reading', { spread_id: selectedSpread.id, question });
+    doReadingBtn.disabled = false; doReadingBtn.textContent = '🔮 Разложить карты';
+    if (ok) {
+      renderReading(data, document.getElementById('reading-result'), true);
+      qInput.value = '';
+      refreshBalances();
+      document.getElementById('reading-result').scrollIntoView({ behavior: 'smooth' });
+    } else if (status === 402 || status === 403) {
+      switchTab('plans');
+      alert(data.detail || 'Нужна подписка или пакет раскладов.');
+    } else {
+      readingError.textContent = data.detail || 'Не получилось, попробуйте ещё раз.';
+      readingError.hidden = false;
+    }
+  });
+
+  // --- Уточняющий вопрос ---
+  async function sendFollowUp(readingId, container) {
+    const input = container.querySelector('#fu-question');
+    const btn = container.querySelector('#fu-send');
+    const err = container.querySelector('#fu-error');
+    const q = input.value.trim();
+    if (!q) return;
+    btn.disabled = true; btn.textContent = '💬 Читаем карты…'; err.hidden = true;
+    const { ok, status, data } = await postJSON('/api/reading/' + readingId + '/follow-up', { question: q });
+    if (ok) {
+      const wrap = container.querySelector('#fu-wrap');
+      wrap.innerHTML = '<div class="fu-q">💬 Уточнение: ' + escapeHtml(data.question) + '</div>' +
+                       '<div class="rr-text">' + data.answer + '</div>';
+    } else {
+      btn.disabled = false; btn.textContent = '💬 Уточнить по раскладу';
+      err.textContent = data.detail || 'Не получилось, попробуйте ещё раз.';
+      err.hidden = false;
+      if (status === 409) container.querySelector('#fu-wrap').remove();
+    }
+  }
+
+  // --- История ---
+  async function loadHistory() {
+    const list = document.getElementById('history-list');
+    const empty = document.getElementById('history-empty');
+    const detail = document.getElementById('history-detail');
+    detail.hidden = true;
+    const { ok, data } = await getJSON('/api/history?limit=20');
+    if (!ok) return;
+    list.innerHTML = '';
+    empty.hidden = data.items.length > 0;
+    data.items.forEach(item => {
+      const li = document.createElement('li');
+      li.className = 'h-item';
+      li.innerHTML = '<span>' + item.emoji + '</span><b>' + item.spread_title + '</b>' +
+        (item.question ? '<span class="h-q">' + escapeHtml(item.question) + '</span>' : '') +
+        '<span class="h-date">' + item.date + '</span>';
+      li.addEventListener('click', async () => {
+        const res = await getJSON('/api/history/' + item.id);
+        if (res.ok) {
+          renderReading(res.data, detail, false);
+          detail.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+      list.appendChild(li);
+    });
+  }
+
+  // --- Профиль ---
+  document.getElementById('profile-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById('p-status');
+    const body = {};
+    const name = document.getElementById('p-name').value.trim();
+    const birth = document.getElementById('p-birth').value.trim();
+    const tone = document.querySelector('input[name="tone"]:checked');
+    if (name) body.display_name = name;
+    if (birth) body.birth_date = birth;
+    if (tone) body.tone = tone.value;
+    const { ok, data } = await postJSON('/api/profile', body);
+    statusEl.hidden = false;
+    if (ok) {
+      statusEl.textContent = data.sign
+        ? '✅ Сохранено. Знак: ' + data.sign + ', число пути: ' + data.life_path
+        : '✅ Сохранено';
+    } else {
+      statusEl.textContent = '⚠️ ' + (data.detail || 'Не получилось сохранить');
+    }
+  });
+
+  // --- Оплата ---
+  document.querySelectorAll('.buy').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; btn.textContent = 'Создаём платёж…';
+      const { ok, data } = await postJSON('/api/pay', { plan: btn.dataset.plan });
+      if (ok && data.confirmation_url) {
+        window.location.href = data.confirmation_url;
+      } else {
+        btn.disabled = false; btn.textContent = 'Купить';
+        alert(data.detail || 'Платёж не создан, попробуйте позже.');
+      }
+    });
+  });
+
+  // --- Выход ---
+  document.getElementById('logout').addEventListener('click', async (e) => {
+    e.preventDefault();
+    await postJSON('/api/auth/logout');
+    window.location.href = '/';
+  });
+
+  // Возврат с оплаты — обновляем балансы
+  refreshBalances();
+</script>
+{% endblock %}

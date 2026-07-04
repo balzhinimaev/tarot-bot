@@ -12,7 +12,9 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    tg_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+    # Идентичности: Telegram и/или email (веб-версия). Хотя бы одна заполнена.
+    tg_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, index=True)
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
     username: Mapped[str | None] = mapped_column(String(64))
     first_name: Mapped[str | None] = mapped_column(String(128))
     language_code: Mapped[str | None] = mapped_column(String(8))
@@ -98,39 +100,6 @@ class Referral(Base):
     inviter_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     invited_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
     bonus_granted: Mapped[bool] = mapped_column(default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-
-class WebUser(Base):
-    """Пользователь сайта (регистрация по телефону). Отдельно от Telegram-User."""
-
-    __tablename__ = "web_users"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    phone: Mapped[str] = mapped_column(String(20), unique=True, index=True)
-    # Источник трафика с лендинга (UTM payload), фиксируется при регистрации
-    source: Mapped[str | None] = mapped_column(String(128), index=True)
-    status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
-    # Купленные расклады (пакеты) — не сгорают
-    paid_readings: Mapped[int] = mapped_column(default=0, server_default="0")
-    # Подписка-безлимит активна до этого момента (null — нет подписки)
-    subscription_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-
-class WebPayment(Base):
-    """Платёж на сайте (ЮKassa и др.). Идемпотентность — по provider_payment_id."""
-
-    __tablename__ = "web_payments"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    web_user_id: Mapped[int] = mapped_column(ForeignKey("web_users.id"), index=True)
-    plan: Mapped[str] = mapped_column(String(32))
-    amount_rub: Mapped[int] = mapped_column()
-    provider: Mapped[str] = mapped_column(String(32))  # yookassa | stub
-    # id платежа на стороне провайдера — защита от двойного зачисления
-    provider_payment_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
-    status: Mapped[str] = mapped_column(String(16))  # pending | success | failed
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

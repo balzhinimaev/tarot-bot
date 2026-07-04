@@ -46,6 +46,7 @@ class ReadingsStats:
 @dataclass(frozen=True)
 class RevenueStats:
     stars: PeriodCounts
+    rub: PeriodCounts
     payments_total: int
     paying_users: int
     by_plan: list[tuple[str, int, int]]  # [(plan, payments, stars), ...]
@@ -213,14 +214,27 @@ class StatsService:
 
     async def revenue(self) -> RevenueStats:
         success = Payment.status == "success"
-        # Сумма в Stars только по успешным платежам, с разбивкой по периодам
-        amount = case((success, cast(Payment.amount, Numeric)), else_=0)
-        stars_counts = await self._period_counts(Payment.created_at, value_expr=amount)
+        # Stars и RUB считаем раздельно — RUB-платежи сайта не должны искажать
+        # Stars-выручку и юнит-экономику (курс конверсии у валют разный)
+        stars_amount = case(
+            ((success) & (Payment.currency == "XTR"), cast(Payment.amount, Numeric)), else_=0
+        )
+        stars_counts = await self._period_counts(Payment.created_at, value_expr=stars_amount)
         stars = PeriodCounts(
             today=int(stars_counts.today),
             week=int(stars_counts.week),
             month=int(stars_counts.month),
             total=int(stars_counts.total),
+        )
+        rub_amount = case(
+            ((success) & (Payment.currency == "RUB"), cast(Payment.amount, Numeric)), else_=0
+        )
+        rub_counts = await self._period_counts(Payment.created_at, value_expr=rub_amount)
+        rub = PeriodCounts(
+            today=int(rub_counts.today),
+            week=int(rub_counts.week),
+            month=int(rub_counts.month),
+            total=int(rub_counts.total),
         )
 
         payments_total = (
@@ -234,7 +248,7 @@ class StatsService:
         by_plan = (
             await self.session.execute(
                 select(Payment.plan, func.count(), func.coalesce(func.sum(Payment.amount), 0))
-                .where(success)
+                .where(success, Payment.currency == "XTR")  # блок «По тарифам» — про Stars
                 .group_by(Payment.plan)
                 .order_by(func.sum(Payment.amount).desc())
             )
@@ -252,6 +266,7 @@ class StatsService:
         ).scalar_one()
         return RevenueStats(
             stars=stars,
+            rub=rub,
             payments_total=payments_total,
             paying_users=paying_users,
             by_plan=[(p or "—", c, int(s)) for p, c, s in by_plan],

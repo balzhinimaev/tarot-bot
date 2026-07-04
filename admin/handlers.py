@@ -119,6 +119,10 @@ async def cb_finance(callback: CallbackQuery, session: AsyncSession, settings: S
             stars_week=revenue.stars.week,
             stars_month=revenue.stars.month,
             stars_total=revenue.stars.total,
+            rub_today=revenue.rub.today,
+            rub_week=revenue.rub.week,
+            rub_month=revenue.rub.month,
+            rub_total=revenue.rub.total,
             payments_total=revenue.payments_total,
             paying_users=revenue.paying_users,
             by_plan=by_plan,
@@ -199,11 +203,17 @@ async def cb_landing(callback: CallbackQuery, session: AsyncSession, settings: S
 
 
 def _format_payment_line(payment: Payment) -> str:
+    currency = (
+        "⭐️"
+        if payment.currency == "XTR"
+        else "₽" if payment.currency == "RUB" else payment.currency
+    )
     return texts.PAYMENT_LINE.format(
         status_emoji=PAYMENT_STATUS_EMOJI.get(payment.status, "•"),
         id=payment.id,
         plan=payment.plan or "—",
         amount=int(payment.amount),
+        currency=currency,
         date=payment.created_at.strftime("%d.%m.%Y"),
         charge_id=payment.idempotency_key or "—",
     )
@@ -225,11 +235,16 @@ async def _send_user_card(
         else "нет"
     )
     payments_text = "\n".join(_format_payment_line(p) for p in payments) or texts.USER_NO_PAYMENTS
+    identity = (
+        f"tg_id: <code>{user.tg_id}</code>"
+        if user.tg_id is not None
+        else f"🌐 email: <code>{user.email}</code>"
+    )
     await message.answer(
         texts.USER_CARD.format(
-            name=user.first_name or "—",
+            name=user.first_name or user.display_name or "—",
             username=f"@{user.username}" if user.username else "",
-            tg_id=user.tg_id,
+            identity=identity,
             status="🚫 banned" if user.status == "banned" else "✅ active",
             created=user.created_at.strftime("%d.%m.%Y"),
             source=user.source or "органика",
@@ -260,10 +275,12 @@ async def on_user_query(
     subscription_repo: SubscriptionRepository,
 ) -> None:
     assert message.text is not None
-    tg_id, username = parse_user_query(message.text)
+    tg_id, username, email = parse_user_query(message.text)
     user = None
     if tg_id is not None:
         user = await user_repo.get_by_tg_id(tg_id)
+    elif email is not None:
+        user = await user_repo.get_by_email(email)
     elif username is not None:
         user = await user_repo.get_by_username(username)
     if user is None:
@@ -302,7 +319,8 @@ async def cb_grant_bonus(
         return
     await state.set_state(AdminStates.grant_bonus)
     await state.update_data(user_id=user.id)
-    await callback.message.answer(texts.GRANT_BONUS_ASK.format(tg_id=user.tg_id))
+    identity = user.tg_id if user.tg_id is not None else user.email
+    await callback.message.answer(texts.GRANT_BONUS_ASK.format(identity=identity))
     await callback.answer()
 
 
@@ -325,7 +343,7 @@ async def on_grant_bonus(message: Message, state: FSMContext, user_repo: UserRep
     await user_repo.add_bonus_readings(user, count)
     await state.clear()
     await message.answer(texts.GRANT_BONUS_DONE.format(count=count, balance=user.bonus_readings))
-    logger.info("admin_bonus_granted", tg_id=user.tg_id, count=count)
+    logger.info("admin_bonus_granted", user_id=user.id, count=count)
 
 
 # --- Возврат платежа ----------------------------------------------------------
@@ -340,11 +358,17 @@ async def cb_refund(
     if payment is None or payment.status != "success":
         await callback.answer(texts.REFUND_ALREADY, show_alert=True)
         return
+    if payment.provider != "telegram_stars":
+        await callback.answer(texts.REFUND_NOT_STARS, show_alert=True)
+        return
     user = await user_repo.get_by_id(payment.user_id)
     assert user is not None
     await callback.message.answer(
         texts.REFUND_CONFIRM.format(
-            id=payment.id, plan=payment.plan or "—", amount=int(payment.amount), tg_id=user.tg_id
+            id=payment.id,
+            plan=payment.plan or "—",
+            amount=int(payment.amount),
+            identity=user.tg_id if user.tg_id is not None else user.email,
         ),
         reply_markup=keyboards.refund_confirm_kb(payment.id),
     )
@@ -365,6 +389,10 @@ async def cb_refund_yes(
         return
     user = await user_repo.get_by_id(payment.user_id)
     assert user is not None
+    if payment.provider != "telegram_stars" or user.tg_id is None:
+        # Веб-платежи (ЮKassa) возвращаются вручную в ЛК провайдера
+        await callback.answer(texts.REFUND_NOT_STARS, show_alert=True)
+        return
     try:
         await bot.refund_star_payment(
             user_id=user.tg_id, telegram_payment_charge_id=payment.idempotency_key

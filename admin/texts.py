@@ -21,6 +21,8 @@ FINANCE = (
     "⭐️ <b>Выручка (Stars):</b>\n"
     "Сегодня {stars_today} · 7 дн {stars_week} · 30 дн {stars_month} · всего {stars_total}\n"
     "Платежей: {payments_total} · платящих: {paying_users}\n\n"
+    "🌐 <b>Сайт (₽):</b> сегодня {rub_today} · 7 дн {rub_week} · "
+    "30 дн {rub_month} · всего {rub_total}\n\n"
     "<b>По тарифам:</b>\n{by_plan}\n\n"
     "🧮 <b>Экономика за всё время</b> (курс {rate} $/⭐️):\n"
     "Выручка: ${revenue:.2f}\n"
@@ -52,15 +54,15 @@ NO_LANDING_TRAFFIC = "<i>визитов пока нет — лендинг жд�
 CAMPAIGN_LINE = "• <code>{payload}</code>: {visits} виз · {clicks} кл · {regs} рег"
 
 USER_FIND = (
-    "👤 Пришлите <b>tg_id</b> или <b>@username</b> пользователя одним сообщением.\n"
+    "👤 Пришлите <b>tg_id</b>, <b>@username</b> или <b>email</b> пользователя одним сообщением.\n"
     "<i>Для отмены — /admin</i>"
 )
 
-USER_NOT_FOUND = "Пользователь не найден. Проверьте tg_id/@username и попробуйте ещё раз."
+USER_NOT_FOUND = "Пользователь не найден. Проверьте tg_id/@username/email и попробуйте ещё раз."
 
 USER_CARD = (
     "👤 <b>{name}</b> {username}\n"
-    "tg_id: <code>{tg_id}</code> · статус: {status}\n"
+    "{identity} · статус: {status}\n"
     "Зарегистрирован: {created} · источник: {source}\n\n"
     "🃏 Раскладов: {readings_count}\n"
     "💳 Подписка: {subscription}\n"
@@ -71,10 +73,12 @@ USER_CARD = (
 USER_NO_PAYMENTS = "<i>платежей нет</i>"
 
 # Строка одного платежа в карточке пользователя
-PAYMENT_LINE = "{status_emoji} #{id} {plan} — {amount} ⭐️ · {date} · <code>{charge_id}</code>"
+PAYMENT_LINE = (
+    "{status_emoji} #{id} {plan} — {amount} {currency} · {date} · <code>{charge_id}</code>"
+)
 
 GRANT_BONUS_ASK = (
-    "🎁 Сколько бонусных раскладов начислить пользователю <code>{tg_id}</code>?\n"
+    "🎁 Сколько бонусных раскладов начислить пользователю <code>{identity}</code>?\n"
     "Пришлите число (отрицательное — списать). <i>Для отмены — /admin</i>"
 )
 
@@ -86,13 +90,17 @@ BANNED_DONE = "🚫 Пользователь забанен — расклады
 UNBANNED_DONE = "✅ Пользователь разбанен."
 
 REFUND_CONFIRM = (
-    "↩️ Вернуть платёж #{id} ({plan}, {amount} ⭐️) пользователю <code>{tg_id}</code>?\n\n"
+    "↩️ Вернуть платёж #{id} ({plan}, {amount} ⭐️) пользователю <code>{identity}</code>?\n\n"
     "<i>Звёзды вернутся на счёт пользователя. Уже начисленные расклады/подписка "
     "не отзываются — при необходимости скорректируйте балансы вручную.</i>"
 )
 
 REFUND_DONE = "✅ Возврат выполнен, платёж #{id} помечен как refunded."
 REFUND_ALREADY = "Этот платёж уже возвращён."
+REFUND_NOT_STARS = (
+    "Возврат из бота доступен только для платежей в Stars. "
+    "Веб-платежи (ЮKassa) возвращайте в личном кабинете ЮKassa."
+)
 REFUND_FAILED = "⚠️ Telegram отклонил возврат: {error}"
 
 BROADCAST_ASK = (

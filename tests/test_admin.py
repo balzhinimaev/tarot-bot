@@ -12,18 +12,25 @@ from admin.stats_service import build_economics
 
 
 def test_parse_tg_id():
-    assert parse_user_query("123456") == (123456, None)
-    assert parse_user_query("  123456  ") == (123456, None)
+    assert parse_user_query("123456") == (123456, None, None)
+    assert parse_user_query("  123456  ") == (123456, None, None)
 
 
 def test_parse_username():
-    assert parse_user_query("@alex") == (None, "alex")
-    assert parse_user_query("alex") == (None, "alex")
+    assert parse_user_query("@alex") == (None, "alex", None)
+    assert parse_user_query("alex") == (None, "alex", None)
+
+
+def test_parse_email():
+    assert parse_user_query("User@Example.com") == (None, None, "user@example.com")
+    assert parse_user_query("a.b+t@mail.ru") == (None, None, "a.b+t@mail.ru")
+    # @name без точки после @ — это username, не email
+    assert parse_user_query("@name") == (None, "name", None)
 
 
 def test_parse_empty():
-    assert parse_user_query("   ") == (None, None)
-    assert parse_user_query("@") == (None, None)
+    assert parse_user_query("   ") == (None, None, None)
+    assert parse_user_query("@") == (None, "", None)
 
 
 # --- IsAdmin -------------------------------------------------------------------

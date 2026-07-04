@@ -1,8 +1,10 @@
-"""Поток расклада: выбор → (вопрос) → карты → толкование OpenAI."""
+"""Поток расклада: выбор → (вопрос) → карты → толкование OpenAI.
+
+Ядро (списание, контекст, генерация, сохранение) — в services/reading_service.py,
+общем с веб-версией. Здесь — только Telegram-специфика: фото, клавиатуры, FSM.
+"""
 
 import html
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -32,19 +34,25 @@ from bot.states.reading import ReadingStates
 from bot.utils import split_long_message
 from core.config import Settings
 from core.logging import get_logger
-from core.personalization import build_profile_block
-from db.models import User
 from db.repositories import ReadingRepository, UserRepository
 from services.access_service import AccessService
 from services.card_image_service import CardImageService
 from services.html_sanitizer import sanitize_telegram_html
 from services.openai_service import OpenAIService
+from services.reading_service import (
+    MAX_QUESTION_LENGTH,
+    FollowUpAlreadyUsedError,
+    FollowUpNotFoundError,
+    GenerationFailedError,
+    NoAccessError,
+    PremiumRequiredError,
+    ReadingService,
+)
 from services.tarot_service import DrawnCard, Spread, TarotService
 
 logger = get_logger(__name__)
 router = Router(name="readings")
 
-MAX_QUESTION_LENGTH = 500
 MAX_CAPTION_LENGTH = 1024  # лимит Telegram на подпись к фото
 
 
@@ -180,23 +188,6 @@ async def cb_skip_question(
     )
 
 
-async def _build_personal_context(
-    user: User,
-    tarot: TarotService,
-    reading_repo: ReadingRepository,
-    settings: Settings,
-) -> tuple[str | None, str | None]:
-    """Профильный блок и блок памяти прошлых раскладов для контекста."""
-    today = datetime.now(ZoneInfo(settings.timezone)).date()
-    profile_block = build_profile_block(user.display_name, user.birth_date, today)
-    past = await reading_repo.list_recent(user.id, limit=settings.memory_readings_count)
-    memory_block = tarot.build_memory_block(
-        [(r.created_at, r.spread_id, r.question, r.cards) for r in past],
-        settings.timezone,
-    )
-    return profile_block, memory_block
-
-
 async def _run_reading(
     message: Message,
     tg_user: TgUser,
@@ -224,56 +215,42 @@ async def _run_reading(
     if user.status == "banned":
         return
 
-    # Списание: подписка (безлимит) → дневной бесплатный лимит → пакеты → бонусы
-    source = await access.consume(user)
-    if source is None:
+    service = ReadingService(tarot, openai_service, access, reading_repo, settings)
+
+    async def show_cards(drawn: list[DrawnCard]) -> None:
+        """Фото карт уходят сразу после вытягивания, пока пишется толкование."""
+        await message.answer(texts.SHUFFLING)
+        await _send_drawn_cards(message, spread, drawn, question, card_images)
+
+    try:
+        # Генерация занимает несколько секунд — держим индикатор «печатает…»
+        async with ChatActionSender.typing(bot=message.bot, chat_id=message.chat.id):
+            outcome = await service.run(user, spread, question, on_cards_drawn=show_cards)
+    except NoAccessError:
         await message.answer(
             texts.LIMIT_REACHED.format(limit=access.limits.free_per_day),
             reply_markup=buy_entry_kb(),
         )
         return
-
-    drawn = tarot.draw(spread)
-    await message.answer(texts.SHUFFLING)
-    await _send_drawn_cards(message, spread, drawn, question, card_images)
-
-    # Генерация занимает несколько секунд — держим индикатор «печатает…»
-    try:
-        async with ChatActionSender.typing(bot=message.bot, chat_id=message.chat.id):
-            profile_block, memory_block = await _build_personal_context(
-                user, tarot, reading_repo, settings
-            )
-            context = tarot.build_llm_context(
-                spread,
-                drawn,
-                question,
-                profile_block=profile_block,
-                memory_block=memory_block,
-            )
-            result = await openai_service.interpret(context, tone=user.tone)
-    except Exception:
-        logger.exception("reading_generation_failed", tg_id=tg_user.id, spread=spread.id)
-        await access.refund(user, source)  # не списываем расклад за наш сбой
+    except PremiumRequiredError:
+        # Гейт уже проверяется в cb_choose_spread; страховка на случай гонки
+        await message.answer(
+            texts.PREMIUM_ONLY.format(spread_title=spread.title),
+            reply_markup=buy_entry_kb(),
+        )
+        return
+    except GenerationFailedError:
         await message.answer(texts.GENERATION_ERROR, reply_markup=back_to_menu_kb())
         return
 
-    reading = await reading_repo.create(
-        user_id=user.id,
-        spread_id=spread.id,
-        question=question,
-        cards=drawn,
-        interpretation=result.text,
-        input_tokens=result.input_tokens,
-        output_tokens=result.output_tokens,
-        cost_usd=result.cost_usd,
-    )
-
     # Модель пишет ограниченным HTML — санитизируем (баланс тегов, allowlist)
-    full_text = f"{sanitize_telegram_html(result.text)}\n\n{texts.DISCLAIMER}"
+    full_text = f"{sanitize_telegram_html(outcome.interpretation)}\n\n{texts.DISCLAIMER}"
     parts = split_long_message(full_text)
     for i, part in enumerate(parts):
         is_last = i == len(parts) - 1
-        await message.answer(part, reply_markup=reading_result_kb(reading.id) if is_last else None)
+        await message.answer(
+            part, reply_markup=reading_result_kb(outcome.reading.id) if is_last else None
+        )
 
     # Один раз после первого расклада мягко предлагаем персонализацию
     if user.birth_date is None and await user_repo.count_readings(user.id) == 1:
@@ -319,8 +296,10 @@ async def msg_follow_up(
     state: FSMContext,
     tarot: TarotService,
     openai_service: OpenAIService,
+    access: AccessService,
     user_repo: UserRepository,
     reading_repo: ReadingRepository,
+    settings: Settings,
 ) -> None:
     """Текст уточняющего вопроса — отвечаем по картам исходного расклада."""
     assert message.text is not None and message.from_user is not None and message.bot is not None
@@ -338,43 +317,24 @@ async def msg_follow_up(
     )
     if user.status == "banned":
         return
-    reading = await reading_repo.get_for_user(int(data["reading_id"]), user.id)
-    if reading is None:
-        await message.answer(texts.FOLLOW_UP_NOT_FOUND, reply_markup=back_to_menu_kb())
-        return
-    # Гонка double-submit: уточнение могло уйти параллельным сообщением
-    if reading.follow_up_question is not None:
-        await message.answer(texts.FOLLOW_UP_USED, reply_markup=back_to_menu_kb())
-        return
 
-    spread = tarot.spreads.get(reading.spread_id)
-    drawn = tarot.restore_drawn(reading.cards)
-    if spread is None or not drawn:
-        await message.answer(texts.FOLLOW_UP_NOT_FOUND, reply_markup=back_to_menu_kb())
-        return
-
+    service = ReadingService(tarot, openai_service, access, reading_repo, settings)
     try:
         async with ChatActionSender.typing(bot=message.bot, chat_id=message.chat.id):
-            context = tarot.build_llm_context(spread, drawn, reading.question)
-            result = await openai_service.follow_up(
-                context, reading.interpretation or "", question, user.tone
-            )
-    except Exception:
-        logger.exception("follow_up_failed", tg_id=message.from_user.id, reading=reading.id)
+            _, answer = await service.follow_up(user, int(data["reading_id"]), question)
+    except FollowUpNotFoundError:
+        await message.answer(texts.FOLLOW_UP_NOT_FOUND, reply_markup=back_to_menu_kb())
+        return
+    except FollowUpAlreadyUsedError:
+        # Гонка double-submit: уточнение могло уйти параллельным сообщением
+        await message.answer(texts.FOLLOW_UP_USED, reply_markup=back_to_menu_kb())
+        return
+    except GenerationFailedError:
         await message.answer(texts.GENERATION_ERROR, reply_markup=back_to_menu_kb())
         return
 
-    await reading_repo.add_follow_up(
-        reading,
-        question=question,
-        answer=result.text,
-        input_tokens=result.input_tokens,
-        output_tokens=result.output_tokens,
-        cost_usd=result.cost_usd,
-    )
-
     header = texts.FOLLOW_UP_HEADER.format(question=html.escape(question))
-    parts = split_long_message(f"{header}{sanitize_telegram_html(result.text)}")
+    parts = split_long_message(f"{header}{sanitize_telegram_html(answer)}")
     for i, part in enumerate(parts):
         is_last = i == len(parts) - 1
         await message.answer(part, reply_markup=back_to_menu_kb() if is_last else None)

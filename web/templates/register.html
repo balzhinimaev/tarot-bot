@@ -7,21 +7,24 @@
   <section class="auth">
     <div class="auth-card card">
       <h2 style="margin-bottom:6px;">Вход в Arcana</h2>
-      <p class="note center" style="margin-bottom:22px;">Регистрация по номеру телефона — пароль не нужен.</p>
+      <p class="note center" style="margin-bottom:22px;">Вход по почте — пароль не нужен.
+        Пришлём код, он действует 10 минут.</p>
 
-      <!-- Шаг 1: телефон -->
-      <form id="phone-form">
-        <label class="lbl" for="phone">Номер телефона</label>
-        <input id="phone" class="field" type="tel" inputmode="tel" placeholder="+7 999 123‑45‑67" autocomplete="tel" required>
-        <button type="submit" class="btn btn-primary btn-block" id="phone-submit" style="margin-top:16px;">Получить код</button>
+      <!-- Шаг 1: почта -->
+      <form id="email-form">
+        <label class="lbl" for="email">Электронная почта</label>
+        <input id="email" class="field" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email" required>
+        <button type="submit" class="btn btn-primary btn-block" id="email-submit" style="margin-top:16px;">Получить код</button>
       </form>
 
       <!-- Шаг 2: код -->
       <form id="code-form" hidden>
-        <label class="lbl" for="code">Код из SMS</label>
-        <input id="code" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="• • • • •" required>
+        <label class="lbl" for="code">Код из письма</label>
+        <input id="code" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="• • • • • •" required>
         <button type="submit" class="btn btn-primary btn-block" id="code-submit" style="margin-top:16px;">Войти</button>
-        <p class="note center" style="margin-top:12px;"><a href="#" id="change-phone">Изменить номер</a></p>
+        <p class="note center" style="margin-top:12px;">
+          Письмо не пришло? Проверьте «Спам» или <a href="#" id="change-email">измените адрес</a>.
+        </p>
       </form>
 
       <p id="auth-error" class="auth-error" hidden></p>
@@ -42,11 +45,11 @@
 
 {% block scripts %}
 <script>
-  const phoneForm = document.getElementById('phone-form');
+  const emailForm = document.getElementById('email-form');
   const codeForm = document.getElementById('code-form');
-  const phoneInput = document.getElementById('phone');
+  const emailInput = document.getElementById('email');
   const codeInput = document.getElementById('code');
-  const phoneSubmit = document.getElementById('phone-submit');
+  const emailSubmit = document.getElementById('email-submit');
   const codeSubmit = document.getElementById('code-submit');
   const errorBox = document.getElementById('auth-error');
 
@@ -62,23 +65,23 @@
     return { ok: res.ok, data };
   }
 
-  phoneForm.addEventListener('submit', async (e) => {
+  emailForm.addEventListener('submit', async (e) => {
     e.preventDefault(); clearError();
-    phoneSubmit.disabled = true; phoneSubmit.textContent = 'Отправляем…';
-    const { ok, data } = await postJSON('/api/auth/request-code', { phone: phoneInput.value });
+    emailSubmit.disabled = true; emailSubmit.textContent = 'Отправляем…';
+    const { ok, data } = await postJSON('/api/auth/request-code', { email: emailInput.value });
     if (ok) {
-      phoneForm.hidden = true; codeForm.hidden = false; codeInput.focus();
+      emailForm.hidden = true; codeForm.hidden = false; codeInput.focus();
     } else {
       showError(data.detail || 'Не удалось отправить код.');
     }
-    phoneSubmit.disabled = false; phoneSubmit.textContent = 'Получить код';
+    emailSubmit.disabled = false; emailSubmit.textContent = 'Получить код';
   });
 
   codeForm.addEventListener('submit', async (e) => {
     e.preventDefault(); clearError();
     codeSubmit.disabled = true; codeSubmit.textContent = 'Проверяем…';
     const { ok, data } = await postJSON('/api/auth/verify' + location.search,
-      { phone: phoneInput.value, code: codeInput.value });
+      { email: emailInput.value, code: codeInput.value });
     if (ok && data.redirect) {
       window.location.href = data.redirect;
     } else {
@@ -87,9 +90,9 @@
     }
   });
 
-  document.getElementById('change-phone').addEventListener('click', (e) => {
+  document.getElementById('change-email').addEventListener('click', (e) => {
     e.preventDefault(); clearError();
-    codeForm.hidden = true; phoneForm.hidden = false; phoneInput.focus();
+    codeForm.hidden = true; emailForm.hidden = false; emailInput.focus();
   });
 </script>
 {% endblock %}

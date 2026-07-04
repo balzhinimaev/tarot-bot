@@ -74,6 +74,8 @@ async def _process_referral(
     await message.answer(texts.REFERRAL_BONUS_INVITED.format(bonus=bonus))
     # Уведомление пригласившему: он мог заблокировать бота — это не должно ломать /start
     assert message.bot is not None
+    if inviter.tg_id is None:  # пригласивший — веб-пользователь, слать некуда
+        return
     try:
         await message.bot.send_message(
             inviter.tg_id, texts.REFERRAL_BONUS_INVITER.format(bonus=bonus)

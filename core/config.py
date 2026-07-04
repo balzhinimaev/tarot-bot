@@ -70,18 +70,21 @@ class Settings(BaseSettings):
     # Короткий ответ — держим стоимость низкой
     teaser_max_output_tokens: int = 700
 
-    # Регистрация по телефону + SMS
-    # Провайдер SMS: console (печатает код в лог, для dev) | smsru
-    sms_provider: str = "console"
-    sms_ru_api_id: str = ""
-    # Отправитель (одобренное в SMS.ru имя), пусто — дефолтное имя провайдера
-    sms_ru_from: str = ""
+    # Вход на сайте по почте (passwordless: код на email)
+    # Провайдер: console (код в лог, для dev) | smtp
+    email_provider: str = "console"
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    # Адрес отправителя, например noreply@arcanabot.ru
+    email_from: str = ""
     # Длина кода и время жизни, секунды
-    sms_code_length: int = 5
-    sms_code_ttl: int = 300
-    # Лимиты запроса кода: на телефон и на IP в час
-    sms_per_phone_hourly: int = 5
-    sms_per_ip_hourly: int = 20
+    email_code_length: int = 6
+    email_code_ttl: int = 600
+    # Лимиты запроса кода: на адрес и на IP в час
+    email_per_address_hourly: int = 5
+    email_per_ip_hourly: int = 20
     # Время жизни веб-сессии, дней
     session_ttl_days: int = 30
 

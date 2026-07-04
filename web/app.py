@@ -19,16 +19,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bot.setup import create_bot, create_dispatcher, on_startup
 from core.config import get_settings
 from core.logging import get_logger, setup_logging
+from core.prompts import TONE_TITLES
 from core.web_plans import build_web_plans
 from db.base import create_engine, create_session_factory
-from db.repositories import LandingRepository, WebUserRepository
+from db.repositories import LandingRepository, SubscriptionRepository, UserRepository
+from services.access_service import AccessService
+from services.email_service import build_email_sender
 from services.limit_service import LimitService
 from services.openai_service import OpenAIService
 from services.payment_web_service import build_payment_provider
-from services.sms_service import build_sms_sender
 from services.tarot_service import TarotService
 from services.teaser_service import TeaserService
-from services.web_access_service import WebAccessService
 from web.api import router as api_router
 from web.auth import CurrentWebUser
 from web.landing import UtmTags, build_start_payload, is_bot_user_agent
@@ -117,13 +118,13 @@ async def lifespan(app: FastAPI):
         settings.teaser_max_output_tokens,
         reasoning_effort=settings.openai_reasoning_effort_teaser,
     )
-    app.state.sms_sender = build_sms_sender(settings)
+    app.state.email_sender = build_email_sender(settings)
     app.state.payment_provider = build_payment_provider(settings)
-    app.state.web_limits = LimitService(
+    # Единый дневной лимит с ботом: счётчики по users.id в общем Redis
+    app.state.limits = LimitService(
         redis,
         free_per_day=settings.free_readings_per_day,
         timezone=settings.timezone,
-        key_prefix="weblimit",
     )
 
     if settings.bot_mode == "webhook":
@@ -254,36 +255,51 @@ async def go_to_bot(request: Request, session: SessionDep) -> RedirectResponse:
 
 @app.get("/register", response_class=HTMLResponse, response_model=None)
 async def register_page(request: Request, user: CurrentWebUser) -> HTMLResponse | RedirectResponse:
-    """Страница входа/регистрации по телефону. Залогиненных уводим в кабинет."""
+    """Страница входа/регистрации по почте. Залогиненных уводим в кабинет."""
     if user is not None:
-        return RedirectResponse("/account", status_code=302)
+        return RedirectResponse("/app", status_code=302)
     return templates.TemplateResponse(request, "register.html", {})
 
 
-@app.get("/account", response_class=HTMLResponse, response_model=None)
-async def account_page(request: Request, user: CurrentWebUser) -> HTMLResponse | RedirectResponse:
-    """Личный кабинет: баланс, тарифы и доступные расклады. Только для своих."""
+@app.get("/app", response_class=HTMLResponse, response_model=None)
+async def app_page(request: Request, user: CurrentWebUser) -> HTMLResponse | RedirectResponse:
+    """Кабинет: расклады, история, профиль, тарифы. Только для своих."""
     if user is None:
         return RedirectResponse("/register", status_code=302)
     async with request.app.state.session_factory() as session:
-        web_users = WebUserRepository(session)
-        fresh = await web_users.get_by_id(user.id)
-        if fresh is None:  # сессия указывает на удалённого пользователя
+        access = AccessService(
+            request.app.state.limits,
+            UserRepository(session),
+            SubscriptionRepository(session),
+        )
+        # user из зависимости привязан к закрытой сессии — перечитываем в своей
+        fresh = await UserRepository(session).get_by_id(user.id)
+        if fresh is None:
             return RedirectResponse("/register", status_code=302)
-        access = WebAccessService(request.app.state.web_limits, web_users)
         status = await access.get_status(fresh)
     plans = list(build_web_plans(settings).values())
     spreads = list(request.app.state.tarot.spreads.values())
     return templates.TemplateResponse(
         request,
-        "account.html",
+        "app.html",
         {
-            "phone": fresh.phone,
+            "email": fresh.email,
+            "display_name": fresh.display_name,
+            "birth_date": fresh.birth_date.strftime("%d.%m.%Y") if fresh.birth_date else "",
+            "tone": fresh.tone,
+            "tones": TONE_TITLES,
             "status": status,
+            "free_limit": settings.free_readings_per_day,
             "plans": plans,
             "spreads": spreads,
         },
     )
+
+
+@app.get("/account", include_in_schema=False)
+async def account_redirect() -> RedirectResponse:
+    """Старый адрес кабинета — на новый."""
+    return RedirectResponse("/app", status_code=301)
 
 
 @app.get("/policy", response_class=HTMLResponse)

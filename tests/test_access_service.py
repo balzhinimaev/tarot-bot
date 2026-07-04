@@ -94,9 +94,9 @@ async def test_refund_returns_to_same_source() -> None:
 
     source = await access.consume(user)  # free
     await access.refund(user, source)
-    assert await access.limits.get_remaining(user.tg_id) == 1
+    assert await access.limits.get_remaining(user.id) == 1
 
-    await access.limits.consume(user.tg_id)  # исчерпали бесплатный
+    await access.limits.consume(user.id)  # исчерпали бесплатный
     source = await access.consume(user)
     assert source == SOURCE_PAID
     await access.refund(user, source)
@@ -107,7 +107,7 @@ async def test_refund_none_is_noop() -> None:
     access = make_access(free_per_day=1)
     user = FakeUser()
     await access.refund(user, None)
-    assert await access.limits.get_remaining(user.tg_id) == 1
+    assert await access.limits.get_remaining(user.id) == 1
     assert user.paid_readings == 0 and user.bonus_readings == 0
 
 

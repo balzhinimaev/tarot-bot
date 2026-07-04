@@ -5,8 +5,6 @@ from db.models.models import (
     Referral,
     Subscription,
     User,
-    WebPayment,
-    WebUser,
 )
 
 __all__ = [
@@ -16,6 +14,4 @@ __all__ = [
     "Payment",
     "Referral",
     "LandingEvent",
-    "WebUser",
-    "WebPayment",
 ]

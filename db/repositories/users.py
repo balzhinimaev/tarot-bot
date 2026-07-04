@@ -3,6 +3,7 @@
 from datetime import date
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models import Reading, User
@@ -30,9 +31,44 @@ class UserRepository:
         await self.session.commit()
 
     async def list_active_tg_ids(self) -> list[int]:
-        """tg_id всех незабаненных пользователей — аудитория рассылки."""
-        result = await self.session.execute(select(User.tg_id).where(User.status != "banned"))
-        return list(result.scalars().all())
+        """tg_id всех незабаненных Telegram-пользователей — аудитория рассылки.
+
+        Веб-пользователи (tg_id IS NULL) в рассылку не попадают.
+        """
+        result = await self.session.execute(
+            select(User.tg_id).where(User.status != "banned", User.tg_id.is_not(None))
+        )
+        return [tg_id for tg_id in result.scalars().all() if tg_id is not None]
+
+    async def get_by_email(self, email: str) -> User | None:
+        result = await self.session.execute(
+            select(User).where(func.lower(User.email) == email.lower())
+        )
+        return result.scalar_one_or_none()
+
+    async def get_or_create_by_email(
+        self, email: str, source: str | None = None
+    ) -> tuple[User, bool]:
+        """Email-идентичность (веб). Возвращает (user, created).
+
+        Email хранится в нижнем регистре. Гонка двух одновременных verify
+        разрешается через IntegrityError → повторное чтение.
+        """
+        normalized = email.lower()
+        user = await self.get_by_email(normalized)
+        if user is not None:
+            return user, False
+        user = User(email=normalized, source=source)
+        self.session.add(user)
+        try:
+            await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            existing = await self.get_by_email(normalized)
+            if existing is None:  # pragma: no cover - крайне маловероятно
+                raise
+            return existing, False
+        return user, True
 
     async def get_or_create(
         self,

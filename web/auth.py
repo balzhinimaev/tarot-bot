@@ -1,8 +1,9 @@
-"""Авторизация на сайте: телефон + SMS-код, серверные сессии в Redis.
+"""Авторизация на сайте: почта + код (passwordless), серверные сессии в Redis.
 
 Код подтверждения и счётчики анти-абьюза живут в Redis с TTL. Сессия — случайный
 токен в Redis, в cookie кладётся его HMAC-подписанная форма (web/security.py), так
-что украсть/подделать сессию без секрета нельзя.
+что украсть/подделать сессию без секрета нельзя. В сессии хранится id единого
+пользователя (users.id) — веб и бот работают с одной таблицей.
 """
 
 import re
@@ -14,31 +15,28 @@ from redis.asyncio import Redis
 
 from core.config import Settings
 from core.logging import get_logger
-from db.models import WebUser
-from db.repositories import WebUserRepository
-from services.sms_service import SmsSender
+from db.models import User
+from db.repositories import UserRepository
+from services.email_service import EmailSender
 from web.security import get_client_ip, sign_value, unsign_value
 
 logger = get_logger(__name__)
 
 SESSION_COOKIE = "arcana_session"
-_DIGITS = re.compile(r"\D")
+# Простая, но практичная проверка адреса (EmailStr тянет лишнюю зависимость)
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 
 
 class RateLimited(Exception):
-    """Слишком много запросов кода с телефона или IP."""
+    """Слишком много запросов кода с адреса или IP."""
 
 
-def normalize_phone(raw: str) -> str | None:
-    """Приводит российский номер к виду 7XXXXXXXXXX. None — номер не распознан."""
-    digits = _DIGITS.sub("", raw or "")
-    if len(digits) == 11 and digits[0] in {"7", "8"}:
-        digits = "7" + digits[1:]
-    elif len(digits) == 10:
-        digits = "7" + digits
-    else:
+def normalize_email(raw: str) -> str | None:
+    """Нормализует email (trim + lower). None — адрес не распознан."""
+    email = (raw or "").strip().lower()
+    if not email or len(email) > 255 or not _EMAIL_RE.match(email):
         return None
-    return digits
+    return email
 
 
 def _generate_code(length: int) -> str:
@@ -46,10 +44,10 @@ def _generate_code(length: int) -> str:
 
 
 class AuthService:
-    def __init__(self, redis: Redis, settings: Settings, sms_sender: SmsSender) -> None:
+    def __init__(self, redis: Redis, settings: Settings, email_sender: EmailSender) -> None:
         self.redis = redis
         self.settings = settings
-        self.sms = sms_sender
+        self.email_sender = email_sender
 
     async def _bump_limit(self, key: str, cap: int) -> None:
         count = await self.redis.incr(key)
@@ -58,36 +56,36 @@ class AuthService:
         if count > cap:
             raise RateLimited(key)
 
-    async def request_code(self, phone: str, ip: str) -> None:
-        """Генерирует и отправляет код. Бросает RateLimited / SmsError."""
-        await self._bump_limit(f"smsreq:ip:{ip}", self.settings.sms_per_ip_hourly)
-        await self._bump_limit(f"smsreq:phone:{phone}", self.settings.sms_per_phone_hourly)
-        code = _generate_code(self.settings.sms_code_length)
-        await self.redis.set(f"smscode:{phone}", code, ex=self.settings.sms_code_ttl)
-        await self.sms.send_code(phone, code)
+    async def request_code(self, email: str, ip: str) -> None:
+        """Генерирует и отправляет код. Бросает RateLimited / EmailError."""
+        await self._bump_limit(f"emailreq:ip:{ip}", self.settings.email_per_ip_hourly)
+        await self._bump_limit(f"emailreq:email:{email}", self.settings.email_per_address_hourly)
+        code = _generate_code(self.settings.email_code_length)
+        await self.redis.set(f"emailcode:{email}", code, ex=self.settings.email_code_ttl)
+        await self.email_sender.send_code(email, code)
 
-    async def verify_code(self, phone: str, code: str) -> bool:
-        stored = await self.redis.get(f"smscode:{phone}")
+    async def verify_code(self, email: str, code: str) -> bool:
+        stored = await self.redis.get(f"emailcode:{email}")
         if stored is None:
             return False
         stored_str = stored.decode() if isinstance(stored, bytes) else str(stored)
         if not secrets.compare_digest(stored_str, code.strip()):
             return False
-        await self.redis.delete(f"smscode:{phone}")
+        await self.redis.delete(f"emailcode:{email}")
         return True
 
-    async def create_session(self, web_user_id: int) -> str:
+    async def create_session(self, user_id: int) -> str:
         """Создаёт сессию в Redis, возвращает подписанное значение для cookie."""
         token = secrets.token_urlsafe(32)
         ttl = self.settings.session_ttl_days * 86400
-        await self.redis.set(f"sess:{token}", web_user_id, ex=ttl)
+        await self.redis.set(f"usess:{token}", user_id, ex=ttl)
         return sign_value(token, self.settings.signing_secret)
 
     async def read_session(self, cookie_value: str | None) -> int | None:
         token = unsign_value(cookie_value, self.settings.signing_secret)
         if not token:
             return None
-        value = await self.redis.get(f"sess:{token}")
+        value = await self.redis.get(f"usess:{token}")
         if value is None:
             return None
         return int(value)
@@ -95,34 +93,34 @@ class AuthService:
     async def destroy_session(self, cookie_value: str | None) -> None:
         token = unsign_value(cookie_value, self.settings.signing_secret)
         if token:
-            await self.redis.delete(f"sess:{token}")
+            await self.redis.delete(f"usess:{token}")
 
 
 def get_auth_service(request: Request) -> AuthService:
     return AuthService(
         request.app.state.redis,
         request.app.state.settings,
-        request.app.state.sms_sender,
+        request.app.state.email_sender,
     )
 
 
 async def get_current_web_user(
     request: Request,
     auth: Annotated[AuthService, Depends(get_auth_service)],
-) -> WebUser | None:
-    """Текущий пользователь сайта или None. Сессия БД берётся из app.state."""
-    web_user_id = await auth.read_session(request.cookies.get(SESSION_COOKIE))
-    if web_user_id is None:
+) -> User | None:
+    """Текущий пользователь сайта (единая таблица users) или None."""
+    user_id = await auth.read_session(request.cookies.get(SESSION_COOKIE))
+    if user_id is None:
         return None
     async with request.app.state.session_factory() as session:
-        user = await WebUserRepository(session).get_by_id(web_user_id)
+        user = await UserRepository(session).get_by_id(user_id)
     if user is None or user.status == "banned":
         return None
     return user
 
 
 # Зависимость-алиас текущего пользователя для обработчиков страниц
-CurrentWebUser = Annotated[WebUser | None, Depends(get_current_web_user)]
+CurrentWebUser = Annotated[User | None, Depends(get_current_web_user)]
 
 # Удобный алиас: реальный IP клиента в обработчиках авторизации
 client_ip = get_client_ip
