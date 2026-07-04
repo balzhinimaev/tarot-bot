@@ -115,6 +115,16 @@ def test_landing_funnels_to_bot():
     assert "18+" in text
 
 
+def test_landing_renders_card_meanings_from_lore():
+    """Секция «Что означают карты» рендерится из card_lore.json (8 карт)."""
+    client, _ = make_client()
+    text = client.get("/", headers=HUMAN_UA).text
+    assert "Что означают карты" in text
+    for name in ("Шут", "Влюблённые", "Башня", "Луна"):
+        assert name in text
+    assert "/static/cards/thumbs/major_00.jpg" in text
+
+
 def test_landing_has_no_metrika_without_id():
     client, _ = make_client()
     text = client.get("/", headers=HUMAN_UA).text

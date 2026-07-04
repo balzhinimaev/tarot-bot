@@ -45,6 +45,56 @@ templates = Jinja2Templates(directory=_WEB_DIR / "templates")
 COVER_PATH = _WEB_DIR.parent / "assets" / "cover.jpg"
 CARDS_DIR = _WEB_DIR.parent / "assets" / "cards"
 
+# Популярные карты для секции «Что означают карты» на лендинге.
+# Значения берём из базы знаний бота (tarot/card_lore.json) — уникальный контент.
+_MEANING_CARD_IDS = (
+    "major_00",  # Шут
+    "major_06",  # Влюблённые
+    "major_10",  # Колесо Фортуны
+    "major_13",  # Смерть
+    "major_16",  # Башня
+    "major_17",  # Звезда
+    "major_18",  # Луна
+    "major_19",  # Солнце
+)
+
+
+def _first_sentences(text: str, limit: int = 200) -> str:
+    """Первые предложения текста, не длиннее limit символов."""
+    out = ""
+    for part in text.replace("!", ".").split("."):
+        candidate = f"{out}{part.strip()}. "
+        if len(candidate) > limit and out:
+            break
+        out = candidate
+    return out.strip()
+
+
+def _load_landing_meanings() -> list[dict[str, str]]:
+    """Читает lore один раз при старте; без файла секция просто не рендерится."""
+    import json
+
+    lore_path = _WEB_DIR.parent / "tarot" / "card_lore.json"
+    cards_path = _WEB_DIR.parent / "tarot" / "cards.json"
+    try:
+        lore = json.loads(lore_path.read_text(encoding="utf-8"))
+        cards = {c["id"]: c for c in json.loads(cards_path.read_text(encoding="utf-8"))["cards"]}
+        return [
+            {
+                "id": cid,
+                "name": cards[cid]["name_ru"],
+                "archetype": lore[cid]["archetype"],
+                "meaning": _first_sentences(lore[cid]["domains"]["general"]["upright"]),
+            }
+            for cid in _MEANING_CARD_IDS
+            if cid in lore and cid in cards
+        ]
+    except Exception:  # noqa: BLE001 — контентная секция не критичнее страницы
+        return []
+
+
+LANDING_CARD_MEANINGS = _load_landing_meanings()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -184,6 +234,7 @@ async def landing(request: Request, session: SessionDep) -> HTMLResponse:
             "bot_username": settings.bot_username,
             "support_contact": settings.support_contact,
             "metrika_id": settings.yandex_metrika_id,
+            "card_meanings": LANDING_CARD_MEANINGS,
         },
     )
 
