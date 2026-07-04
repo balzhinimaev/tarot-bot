@@ -134,6 +134,15 @@ class WebBilling:
         )
         return created.confirmation_url
 
+    async def mark_failed(self, provider_payment_id: str) -> bool:
+        """Помечает отменённый/просроченный платёж. Успешные не трогаем."""
+        payment = await self.web_payments.get_by_provider_id(provider_payment_id)
+        if payment is None or payment.status != "pending":
+            return False
+        await self.web_payments.set_status(payment, "failed")
+        logger.info("web_payment_canceled", payment_id=provider_payment_id)
+        return True
+
     async def fulfill(self, provider_payment_id: str) -> bool:
         """Начисляет покупку один раз. True — начислили сейчас, False — нечего/уже."""
         payment = await self.web_payments.get_by_provider_id(provider_payment_id)

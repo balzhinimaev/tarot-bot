@@ -108,3 +108,30 @@ async def test_fulfill_extends_subscription():
 async def test_fulfill_unknown_payment_is_noop():
     billing, _ = make_billing(FakeWebUser())
     assert await billing.fulfill("nope") is False
+
+
+async def test_mark_failed_only_pending():
+    """payment.canceled: pending → failed; успешный платёж не трогаем."""
+    user = FakeWebUser()
+    billing, payments = make_billing(user)
+    plan = billing.get_plan("pack_5")
+    await billing.create_checkout(user.id, plan)
+    pid = next(iter(payments.items))
+
+    assert await billing.mark_failed(pid) is True
+    assert payments.items[pid].status == "failed"
+    # повторно — уже не pending
+    assert await billing.mark_failed(pid) is False
+    # неизвестный платёж — noop
+    assert await billing.mark_failed("nope") is False
+
+
+async def test_mark_failed_does_not_touch_success():
+    user = FakeWebUser()
+    billing, payments = make_billing(user)
+    plan = billing.get_plan("pack_5")
+    await billing.create_checkout(user.id, plan)
+    pid = next(iter(payments.items))
+    await billing.fulfill(pid)
+    assert await billing.mark_failed(pid) is False
+    assert payments.items[pid].status == "success"

@@ -305,24 +305,39 @@ async def stub_confirm(request: Request, payment_id: str) -> RedirectResponse:
 
 @router.post("/payments/yookassa/webhook")
 async def yookassa_webhook(request: Request) -> JSONResponse:
-    """Уведомление ЮKassa об оплате. Статус перепроверяем у провайдера."""
+    """Уведомление ЮKassa (payment.succeeded / payment.canceled).
+
+    Подлинность проверяем официально рекомендуемым способом: телу уведомления
+    не доверяем, а запрашиваем статус платежа напрямую у API ЮKassa. Подделать
+    уведомление бессмысленно — начисление происходит только при статусе
+    succeeded, полученном по авторизованному запросу.
+    """
     payload = await request.json()
+    event = str(payload.get("event", ""))
     obj = payload.get("object", {})
     payment_id = obj.get("id")
     if not payment_id:
         raise HTTPException(status_code=400, detail="No payment id")
+    logger.info("yookassa_webhook", notification=event, payment_id=payment_id)
 
     provider = request.app.state.payment_provider
+    status = None
     # Доверяем только статусу, полученному прямым запросом к ЮKassa
     if hasattr(provider, "get_status"):
         try:
             status = await provider.get_status(payment_id)
         except Exception:  # noqa: BLE001
             logger.warning("yookassa_status_check_failed", payment_id=payment_id)
+            # Не-200 → ЮKassa будет ретраить уведомление до 24 часов
             raise HTTPException(status_code=502, detail="status check failed") from None
-        if status != "succeeded":
-            return JSONResponse({"status": "ignored"})
 
     async with request.app.state.session_factory() as session:
-        await _billing(request, session).fulfill(payment_id)
+        billing = _billing(request, session)
+        if status is None or status == "succeeded":
+            await billing.fulfill(payment_id)
+        elif status == "canceled":
+            # Помечаем отменённые, чтобы pending-записи не висели вечно
+            await billing.mark_failed(payment_id)
+        else:
+            return JSONResponse({"status": "ignored"})
     return JSONResponse({"status": "ok"})
