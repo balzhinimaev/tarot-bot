@@ -7,6 +7,9 @@
 
   <!-- HERO -->
   <header class="hero">
+    <div class="stars" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
     <div class="hero-badge">🔮 ИИ‑таролог в Telegram · 78 карт Райдера—Уэйта</div>
     <h1>Расклад Таро на ваш вопрос —<br><span class="grad">за 30 секунд</span></h1>
     <p class="hero-sub">Задайте вопрос своими словами — получите карты и живое персональное
@@ -19,13 +22,13 @@
     <p class="note hero-trust">🎁 {{ free_per_day }} бесплатных расклада каждый день · 🔒 вопросы видите только вы · 18+</p>
   </header>
 
-  <!-- ВЕЕР КАРТ -->
-  <div class="fan reveal" aria-hidden="true">
-    <img src="/static/cards/major_17.jpg" alt="" loading="lazy">
-    <img src="/static/cards/cups_02.jpg" alt="" loading="lazy">
-    <img src="/static/cards/major_19.jpg" alt="" loading="lazy">
-    <img src="/static/cards/major_10.jpg" alt="" loading="lazy">
-    <img src="/static/cards/major_01.jpg" alt="" loading="lazy">
+  <!-- ВЕЕР КАРТ (above the fold — грузим сразу, без CLS) -->
+  <div class="fan" aria-hidden="true">
+    <img src="/static/cards/major_17.jpg" alt="" width="300" height="527" fetchpriority="high">
+    <img src="/static/cards/cups_02.jpg" alt="" width="300" height="527" fetchpriority="high">
+    <img src="/static/cards/major_19.jpg" alt="" width="300" height="527" fetchpriority="high">
+    <img src="/static/cards/major_10.jpg" alt="" width="300" height="527">
+    <img src="/static/cards/major_01.jpg" alt="" width="300" height="527">
   </div>
 
   <!-- ТИЗЕР: гадание по дате рождения -->
@@ -71,6 +74,37 @@
     <p class="center" style="margin-top:26px;"><a class="btn btn-primary" href="{{ go_url }}" data-goal="cta_click">Задать свой вопрос картам</a></p>
   </section>
 
+  <!-- ПРИМЕР РАСКЛАДА -->
+  <section class="reveal">
+    <h2>Как выглядит толкование</h2>
+    <p class="section-sub">Фрагмент настоящего расклада «Прошлое — Настоящее — Будущее». Не сухие значения из книжки, а связный разбор вашей ситуации.</p>
+    <div class="chat">
+      <div class="chat-msg chat-user">
+        <p>Как будут развиваться мои отношения с Сергеем?</p>
+      </div>
+      <div class="chat-msg chat-bot">
+        <div class="chat-cards">
+          <img src="/static/cards/major_06.jpg" alt="Влюблённые" width="300" height="527" loading="lazy">
+          <img src="/static/cards/major_18.jpg" alt="Луна" width="300" height="527" loading="lazy">
+          <img src="/static/cards/cups_10.jpg" alt="Десятка Кубков" width="300" height="527" loading="lazy">
+        </div>
+        <p>Вы спрашиваете, как будут развиваться отношения с Сергеем, — и карты отвечают
+          историей о выборе, который уже был сделан сердцем, но ещё не проговорён вслух.</p>
+        <p>В прошлом вашей пары стоят <b>Влюблённые</b> — встреча, которая ощущалась как
+          узнавание. Обратите внимание: это карта не только чувства, но и выбора, и вы
+          оба его сделали. Настоящее освещает <b>Луна</b> — <i>и вот здесь сердце
+          расклада</i>: между вами появились недосказанности. Не измена и не охлаждение,
+          а скорее туман — каждый достраивает мысли другого за него, и достраивает
+          в тревожную сторону…</p>
+        <p class="chat-more">— это лишь треть толкования. Полный разбор с советом и
+          вопросом для размышления придёт вам за полминуты.</p>
+      </div>
+      <div class="chat-cta">
+        <a class="btn btn-primary btn-block" href="{{ go_url }}" data-goal="cta_click">Получить такой расклад на свой вопрос</a>
+      </div>
+    </div>
+  </section>
+
   <!-- ЧТО УМЕЕТ БОТ -->
   <section class="reveal">
     <h2>Это не «гороскоп на день»</h2>
@@ -106,6 +140,7 @@
       <div class="card"><p>«Каждое утро тяну карту дня за кофе. Простой ритуал, который реально помогает настроиться и замедлиться.»</p><p class="who">— Мария, 34</p></div>
       <div class="card"><p>«Скептик по жизни, но толкования не шаблонные: карты связываются между собой и с моим вопросом. Читается как разбор от живого таролога.»</p><p class="who">— Дмитрий, 31</p></div>
     </div>
+    <p class="center" style="margin-top:26px;"><a class="btn btn-ghost" href="{{ go_url }}" data-goal="cta_click">Попробовать самому — бесплатно</a></p>
   </section>
 
   <!-- БЕСПЛАТНО -->
@@ -147,7 +182,28 @@
 
 {% block extra_css %}
 <style>
-  .hero { text-align: center; padding: 34px 0 10px; }
+  .hero { text-align: center; padding: 34px 0 10px; position: relative; }
+
+  /* Мерцающие звёзды в hero */
+  .stars { position: absolute; inset: -30px 0 0; pointer-events: none; }
+  .stars i {
+    position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--accent-soft); opacity: .18;
+    animation: twinkle 3.6s ease-in-out infinite;
+  }
+  .stars i:nth-child(1)  { left: 6%;  top: 12%; }
+  .stars i:nth-child(2)  { left: 14%; top: 64%; animation-delay: .4s; }
+  .stars i:nth-child(3)  { left: 22%; top: 30%; animation-delay: 1.1s; width: 2px; height: 2px; }
+  .stars i:nth-child(4)  { left: 33%; top: 8%;  animation-delay: 1.8s; }
+  .stars i:nth-child(5)  { left: 44%; top: 78%; animation-delay: .9s;  width: 2px; height: 2px; }
+  .stars i:nth-child(6)  { left: 55%; top: 16%; animation-delay: 2.3s; }
+  .stars i:nth-child(7)  { left: 64%; top: 58%; animation-delay: .2s; }
+  .stars i:nth-child(8)  { left: 72%; top: 26%; animation-delay: 1.5s; width: 4px; height: 4px; }
+  .stars i:nth-child(9)  { left: 81%; top: 70%; animation-delay: 2.8s; }
+  .stars i:nth-child(10) { left: 88%; top: 20%; animation-delay: .7s;  width: 2px; height: 2px; }
+  .stars i:nth-child(11) { left: 94%; top: 48%; animation-delay: 1.9s; }
+  .stars i:nth-child(12) { left: 50%; top: 40%; animation-delay: 3s;   width: 2px; height: 2px; }
+  @keyframes twinkle { 0%,100% { opacity: .12; transform: scale(1); } 50% { opacity: .85; transform: scale(1.5); } }
   .hero-badge {
     display: inline-block; font-size: 13px; color: var(--accent-soft);
     border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; margin-bottom: 20px;
@@ -159,18 +215,53 @@
   .hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
   .hero-trust { margin-top: 20px; }
 
-  /* Веер карт */
+  /* Веер карт: карты «раскрываются» при загрузке и плавно дышат */
   .fan { display: flex; justify-content: center; padding: 26px 0 8px; }
   .fan img {
-    width: clamp(84px, 15vw, 150px); aspect-ratio: 300/527; object-fit: cover;
+    width: clamp(84px, 15vw, 150px); height: auto; aspect-ratio: 300/527; object-fit: cover;
     border-radius: 10px; border: 1px solid var(--border);
     box-shadow: 0 14px 34px rgba(0,0,0,.5);
+    animation: deal .9s cubic-bezier(.22,1,.36,1) both, float 5.5s ease-in-out infinite;
   }
-  .fan img:nth-child(1) { transform: rotate(-16deg) translateY(22px) translateX(26px); }
-  .fan img:nth-child(2) { transform: rotate(-8deg) translateY(6px) translateX(12px); }
-  .fan img:nth-child(3) { transform: translateY(0); z-index: 2; }
-  .fan img:nth-child(4) { transform: rotate(8deg) translateY(6px) translateX(-12px); }
-  .fan img:nth-child(5) { transform: rotate(16deg) translateY(22px) translateX(-26px); }
+  .fan img:nth-child(1) { --tr: rotate(-16deg) translateY(22px) translateX(26px); animation-delay: .05s, 1s; }
+  .fan img:nth-child(2) { --tr: rotate(-8deg) translateY(6px) translateX(12px);  animation-delay: .15s, 1.6s; }
+  .fan img:nth-child(3) { --tr: translateY(0); z-index: 2;                        animation-delay: .25s, 2.2s; }
+  .fan img:nth-child(4) { --tr: rotate(8deg) translateY(6px) translateX(-12px);  animation-delay: .35s, 2.8s; }
+  .fan img:nth-child(5) { --tr: rotate(16deg) translateY(22px) translateX(-26px); animation-delay: .45s, 3.4s; }
+  @keyframes deal {
+    from { transform: translateY(60px) rotate(0) scale(.8); opacity: 0; }
+    to   { transform: var(--tr); opacity: 1; }
+  }
+  @keyframes float {
+    0%,100% { transform: var(--tr); }
+    50%     { transform: var(--tr) translateY(-7px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fan img, .stars i, .pulse { animation: none !important; }
+    .fan img { transform: var(--tr); opacity: 1; }
+  }
+
+  /* Пример расклада: Telegram-чат */
+  .chat { max-width: 620px; margin: 0 auto; display: grid; gap: 12px; }
+  .chat-msg { border-radius: 18px; padding: 16px 18px; font-size: 15.5px; line-height: 1.65; }
+  .chat-msg p + p { margin-top: 10px; }
+  .chat-user {
+    justify-self: end; max-width: 80%;
+    background: linear-gradient(135deg, #3b2d6e, #4b3a8a); color: #f0ecf8;
+    border-bottom-right-radius: 6px;
+  }
+  .chat-bot {
+    justify-self: start; max-width: 100%;
+    background: linear-gradient(180deg, var(--bg-card-2), var(--bg-card));
+    border: 1px solid var(--border); border-bottom-left-radius: 6px;
+  }
+  .chat-cards { display: flex; gap: 8px; margin-bottom: 14px; }
+  .chat-cards img {
+    width: 33%; max-width: 110px; height: auto; border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .chat-more { color: var(--muted); font-style: italic; font-size: 14px; }
+  .chat-cta { margin-top: 6px; }
 
   .teaser-card {
     background: linear-gradient(180deg, var(--bg-card-2), var(--bg-card));
@@ -206,12 +297,14 @@
 
   .final-cta { padding-bottom: 70px; }
 
-  /* Плавающая CTA на мобильных */
+  /* Плавающая CTA на мобильных: появляется после того, как hero ушёл с экрана */
   .sticky-cta {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: none;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: linear-gradient(180deg, transparent, rgba(14,11,24,.94) 34%);
+    transform: translateY(110%); transition: transform .35s ease;
   }
+  .sticky-cta.on { transform: none; }
   @media (max-width: 640px) {
     .sticky-cta { display: block; }
     body { padding-bottom: 84px; }
@@ -237,8 +330,18 @@
   const box = document.getElementById('teaser-result');
   const GO_URL = {{ go_url | tojson }};
 
+  // Плавающая CTA: показываем после ухода hero с экрана (не мешаем первому экрану)
+  const sticky = document.querySelector('.sticky-cta');
+  const hero = document.querySelector('.hero');
+  if (sticky && hero) {
+    new IntersectionObserver(([e]) => {
+      sticky.classList.toggle('on', !e.isIntersecting);
+    }, { threshold: 0 }).observe(hero);
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    window.goal && window.goal('teaser_submit');
     submit.disabled = true; submit.textContent = '🔮 Тасуем колоду…';
     try {
       const res = await fetch('/api/teaser', {
@@ -268,5 +371,21 @@
       submit.disabled = false; submit.textContent = '🔮 Вытянуть карту';
     }
   });
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Это правда бесплатно?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Да: {{ free_per_day }} расклада каждый день — бесплатно, без привязки карты и номера телефона. Платная подписка нужна только для безлимита и премиум-расклада «Кельтский крест»."}},
+    {"@type": "Question", "name": "Кто толкует карты?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Искусственный интеллект, обученный на классической школе Таро Райдера—Уэйта: символика карт, их сочетания, позиции в раскладе."}},
+    {"@type": "Question", "name": "Таро предсказывает будущее?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Таро — инструмент саморефлексии и способ посмотреть на ситуацию под новым углом, а не гарантированное предсказание. Сервис развлекательный, 18+."}},
+    {"@type": "Question", "name": "Что нужно для начала?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Только Telegram. Нажмите кнопку — бот откроется, и первый расклад можно сделать сразу же."}}
+  ]
+}
 </script>
 {% endblock %}
