@@ -22,13 +22,22 @@
     <p class="note hero-trust">🎁 {{ free_per_day }} бесплатных расклада каждый день · 🔒 вопросы видите только вы · 18+</p>
   </header>
 
-  <!-- ВЕЕР КАРТ (above the fold — грузим сразу, без CLS) -->
-  <div class="fan" aria-hidden="true">
-    <img src="/static/cards/major_17.jpg" alt="" width="300" height="527" fetchpriority="high">
-    <img src="/static/cards/cups_02.jpg" alt="" width="300" height="527" fetchpriority="high">
-    <img src="/static/cards/major_19.jpg" alt="" width="300" height="527" fetchpriority="high">
-    <img src="/static/cards/major_10.jpg" alt="" width="300" height="527">
-    <img src="/static/cards/major_01.jpg" alt="" width="300" height="527">
+  <!-- ИНТЕРАКТИВНАЯ КОЛОДА: вытяните карту прямо на странице -->
+  <div class="deck-zone">
+    <p class="deck-invite">Колода уже перетасована. <b>Нажмите на карту</b> — одна подсказка на сегодня:</p>
+    <div class="fan" id="deck">
+      <button class="card3d" type="button" aria-label="Вытянуть карту"><span class="face front"></span><span class="face back"><img alt="" width="300" height="527"></span></button>
+      <button class="card3d" type="button" aria-label="Вытянуть карту"><span class="face front"></span><span class="face back"><img alt="" width="300" height="527"></span></button>
+      <button class="card3d" type="button" aria-label="Вытянуть карту"><span class="face front"></span><span class="face back"><img alt="" width="300" height="527"></span></button>
+      <button class="card3d" type="button" aria-label="Вытянуть карту"><span class="face front"></span><span class="face back"><img alt="" width="300" height="527"></span></button>
+      <button class="card3d" type="button" aria-label="Вытянуть карту"><span class="face front"></span><span class="face back"><img alt="" width="300" height="527"></span></button>
+    </div>
+    <div class="deck-result" id="deck-result" hidden>
+      <div class="deck-card-name" id="deck-card-name"></div>
+      <p class="deck-hook" id="deck-hook"></p>
+      <a class="btn btn-primary" href="{{ go_url }}" data-goal="cta_click">Что она значит именно для вас → спросить карты</a>
+      <p class="note" style="margin-top:10px;"><a href="#" id="deck-again" style="color:var(--muted);">↺ вытянуть другую</a></p>
+    </div>
   </div>
 
   <!-- ТИЗЕР: гадание по дате рождения -->
@@ -84,9 +93,9 @@
       </div>
       <div class="chat-msg chat-bot">
         <div class="chat-cards">
-          <img src="/static/cards/major_06.jpg" alt="Влюблённые" width="300" height="527" loading="lazy">
-          <img src="/static/cards/major_18.jpg" alt="Луна" width="300" height="527" loading="lazy">
-          <img src="/static/cards/cups_10.jpg" alt="Десятка Кубков" width="300" height="527" loading="lazy">
+          <img src="/static/cards/thumbs/major_06.jpg" alt="Влюблённые" width="300" height="517" loading="lazy">
+          <img src="/static/cards/thumbs/major_18.jpg" alt="Луна" width="300" height="517" loading="lazy">
+          <img src="/static/cards/thumbs/cups_10.jpg" alt="Десятка Кубков" width="300" height="517" loading="lazy">
         </div>
         <p>Вы спрашиваете, как будут развиваться отношения с Сергеем, — и карты отвечают
           историей о выборе, который уже был сделан сердцем, но ещё не проговорён вслух.</p>
@@ -136,9 +145,9 @@
   <section class="reveal">
     <h2>О чём говорят люди</h2>
     <div class="grid grid-3">
-      <div class="card"><p>«Спросила про отношения — расклад описал ситуацию так, будто бот знал нас обоих. Помог увидеть то, что я избегала признавать.»</p><p class="who">— Алина, 28</p></div>
-      <div class="card"><p>«Каждое утро тяну карту дня за кофе. Простой ритуал, который реально помогает настроиться и замедлиться.»</p><p class="who">— Мария, 34</p></div>
-      <div class="card"><p>«Скептик по жизни, но толкования не шаблонные: карты связываются между собой и с моим вопросом. Читается как разбор от живого таролога.»</p><p class="who">— Дмитрий, 31</p></div>
+      <div class="card review"><div class="stars-row">★★★★★</div><p>«Спросила про отношения — расклад описал ситуацию так, будто бот знал нас обоих. Помог увидеть то, что я избегала признавать.»</p><p class="who"><span class="ava" style="background:#4b3a8a;">А</span>Алина, 28</p></div>
+      <div class="card review"><div class="stars-row">★★★★★</div><p>«Каждое утро тяну карту дня за кофе. Простой ритуал, который реально помогает настроиться и замедлиться.»</p><p class="who"><span class="ava" style="background:#7a5a2b;">М</span>Мария, 34</p></div>
+      <div class="card review"><div class="stars-row">★★★★☆</div><p>«Скептик по жизни, но толкования не шаблонные: карты связываются между собой и с моим вопросом. Читается как разбор от живого таролога.»</p><p class="who"><span class="ava" style="background:#2b5a52;">Д</span>Дмитрий, 31</p></div>
     </div>
     <p class="center" style="margin-top:26px;"><a class="btn btn-ghost" href="{{ go_url }}" data-goal="cta_click">Попробовать самому — бесплатно</a></p>
   </section>
@@ -215,19 +224,53 @@
   .hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
   .hero-trust { margin-top: 20px; }
 
-  /* Веер карт: карты «раскрываются» при загрузке и плавно дышат */
-  .fan { display: flex; justify-content: center; padding: 26px 0 8px; }
-  .fan img {
-    width: clamp(84px, 15vw, 150px); height: auto; aspect-ratio: 300/527; object-fit: cover;
-    border-radius: 10px; border: 1px solid var(--border);
-    box-shadow: 0 14px 34px rgba(0,0,0,.5);
+  /* Интерактивная колода: 5 рубашек веером, клик — 3D-переворот */
+  .deck-zone { text-align: center; padding: 20px 0 6px; }
+  .deck-invite { color: var(--muted); font-size: 15px; margin-bottom: 18px; }
+  .deck-invite b { color: var(--accent-soft); }
+  .fan { display: flex; justify-content: center; padding: 4px 0 8px; }
+  .card3d {
+    width: clamp(84px, 15vw, 150px); aspect-ratio: 300/527;
+    background: none; border: none; padding: 0; cursor: pointer;
+    perspective: 700px; position: relative;
     animation: deal .9s cubic-bezier(.22,1,.36,1) both, float 5.5s ease-in-out infinite;
+    transition: transform .35s ease, opacity .35s ease;
   }
-  .fan img:nth-child(1) { --tr: rotate(-16deg) translateY(22px) translateX(26px); animation-delay: .05s, 1s; }
-  .fan img:nth-child(2) { --tr: rotate(-8deg) translateY(6px) translateX(12px);  animation-delay: .15s, 1.6s; }
-  .fan img:nth-child(3) { --tr: translateY(0); z-index: 2;                        animation-delay: .25s, 2.2s; }
-  .fan img:nth-child(4) { --tr: rotate(8deg) translateY(6px) translateX(-12px);  animation-delay: .35s, 2.8s; }
-  .fan img:nth-child(5) { --tr: rotate(16deg) translateY(22px) translateX(-26px); animation-delay: .45s, 3.4s; }
+  .card3d:nth-child(1) { --tr: rotate(-16deg) translateY(22px) translateX(26px); animation-delay: .05s, 1s; }
+  .card3d:nth-child(2) { --tr: rotate(-8deg) translateY(6px) translateX(12px);  animation-delay: .15s, 1.6s; }
+  .card3d:nth-child(3) { --tr: translateY(0); z-index: 2;                        animation-delay: .25s, 2.2s; }
+  .card3d:nth-child(4) { --tr: rotate(8deg) translateY(6px) translateX(-12px);  animation-delay: .35s, 2.8s; }
+  .card3d:nth-child(5) { --tr: rotate(16deg) translateY(22px) translateX(-26px); animation-delay: .45s, 3.4s; }
+  .card3d:hover { animation-play-state: paused, paused; transform: var(--tr) translateY(-12px); }
+  .card3d .face {
+    position: absolute; inset: 0; border-radius: 10px; overflow: hidden;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border: 1px solid var(--border); box-shadow: 0 14px 34px rgba(0,0,0,.5);
+    transition: transform .7s cubic-bezier(.3,.8,.3,1);
+  }
+  /* Рубашка: тёмный градиент + золотой орнамент */
+  .card3d .front {
+    background:
+      radial-gradient(circle at 50% 32%, rgba(201,163,92,.28) 0, transparent 34%),
+      repeating-linear-gradient(45deg, rgba(201,163,92,.10) 0 2px, transparent 2px 11px),
+      repeating-linear-gradient(-45deg, rgba(155,109,255,.08) 0 2px, transparent 2px 11px),
+      linear-gradient(160deg, #241b46, #171130);
+    display: flex; align-items: center; justify-content: center;
+    border-color: rgba(201,163,92,.45);
+  }
+  .card3d .front::after {
+    content: "✦"; font-size: clamp(26px, 4.6vw, 44px); color: var(--accent-soft); opacity: .9;
+    text-shadow: 0 0 18px rgba(201,163,92,.65);
+  }
+  .card3d .back { transform: rotateY(180deg); background: #171130; }
+  .card3d .back img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card3d.flipped { animation-play-state: paused, paused; transform: var(--tr) translateY(-10px) scale(1.06); z-index: 3; }
+  .card3d.flipped .front { transform: rotateY(180deg); }
+  .card3d.flipped .back { transform: rotateY(360deg); }
+  .card3d.dimmed { opacity: .28; pointer-events: none; transform: var(--tr) scale(.96); }
+  .deck-result { max-width: 460px; margin: 18px auto 0; animation: fadeIn .5s ease; }
+  .deck-card-name { font-family: Georgia, serif; font-size: 24px; color: var(--accent-soft); margin-bottom: 6px; }
+  .deck-hook { color: var(--text); font-size: 16.5px; margin-bottom: 16px; }
   @keyframes deal {
     from { transform: translateY(60px) rotate(0) scale(.8); opacity: 0; }
     to   { transform: var(--tr); opacity: 1; }
@@ -237,8 +280,8 @@
     50%     { transform: var(--tr) translateY(-7px); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fan img, .stars i, .pulse { animation: none !important; }
-    .fan img { transform: var(--tr); opacity: 1; }
+    .card3d, .stars i, .pulse { animation: none !important; }
+    .card3d { transform: var(--tr); opacity: 1; }
   }
 
   /* Пример расклада: Telegram-чат */
@@ -281,7 +324,12 @@
 
   .ico { font-size: 30px; margin-bottom: 8px; }
   .card h3 { font-size: 19px; margin-bottom: 6px; }
-  .who { color: var(--accent-soft); font-size: 14px; margin-top: 10px; }
+  .who { color: var(--accent-soft); font-size: 14px; margin-top: 12px; display: flex; align-items: center; gap: 8px; }
+  .stars-row { color: var(--accent); letter-spacing: 3px; font-size: 14px; margin-bottom: 10px; }
+  .ava {
+    width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
 
   .steps { max-width: 620px; margin: 0 auto; display: grid; gap: 14px; }
   .step { display: flex; gap: 16px; align-items: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
@@ -329,6 +377,52 @@
   const submit = document.getElementById('t-submit');
   const box = document.getElementById('teaser-result');
   const GO_URL = {{ go_url | tojson }};
+
+  // Интерактивная колода: клик по рубашке — переворот случайной карты + крючок.
+  // Формулировки без обещаний результата (требование Директа к теме гаданий).
+  const DECK_POOL = [
+    ['major_00', 'Шут', 'Вы стоите перед шагом, который давно откладываете. Карта спрашивает: чего вы ждёте на самом деле?'],
+    ['major_01', 'Маг', 'У вас уже есть всё, чтобы начать. Вопрос не «чем», а «когда» — и карта намекает, что скоро.'],
+    ['major_02', 'Верховная Жрица', 'Ответ вы уже знаете. Просто пока не решаетесь себе в нём признаться.'],
+    ['major_03', 'Императрица', 'Сейчас время не торопить события, а дать им дозреть. Кое-что уже растёт в вашу пользу.'],
+    ['major_06', 'Влюблённые', 'Перед вами выбор сердца — и он честнее, чем кажется со стороны.'],
+    ['major_08', 'Сила', 'Мягкость сейчас сильнее давления. Есть ситуация, где это особенно важно.'],
+    ['major_09', 'Отшельник', 'Пауза, которую вы себе не даёте, уже просится сама. Побыть с собой — не слабость.'],
+    ['major_10', 'Колесо Фортуны', 'Полоса меняется. Вопрос лишь в том, заметите ли вы поворот вовремя.'],
+    ['major_11', 'Справедливость', 'Ситуация ждёт честного взгляда — прежде всего на собственную роль в ней.'],
+    ['major_17', 'Звезда', 'После сложного периода приходит передышка. Она ближе, чем вы думаете.'],
+    ['major_19', 'Солнце', 'То, что вы задумали, выглядит перспективнее, чем вы сами себе позволяете верить.'],
+    ['cups_02', 'Двойка Кубков', 'Рядом есть человек, с которым пора поговорить откровенно. Вы знаете, кто это.'],
+    ['cups_09', 'Девятка Кубков', 'Ваше желание не так наивно, как вы боитесь. Карта предлагает отнестись к нему всерьёз.'],
+    ['wands_06', 'Шестёрка Жезлов', 'Маленькая победа уже зреет. Главное — не обесценить её, когда она случится.'],
+    ['pentacles_08', 'Восьмёрка Пентаклей', 'Ваши усилия заметнее со стороны, чем вам кажется изнутри.'],
+    ['swords_06', 'Шестёрка Мечей', 'Вы уже отплываете от трудного берега. Не оглядывайтесь слишком часто.'],
+  ];
+  const deck = document.getElementById('deck');
+  const deckResult = document.getElementById('deck-result');
+  const deckName = document.getElementById('deck-card-name');
+  const deckHook = document.getElementById('deck-hook');
+  let deckUsed = [];
+  deck.addEventListener('click', (e) => {
+    const btn = e.target.closest('.card3d');
+    if (!btn || btn.classList.contains('flipped')) return;
+    const rest = DECK_POOL.filter(c => !deckUsed.includes(c[0]));
+    const pick = rest[Math.floor(Math.random() * rest.length)];
+    deckUsed.push(pick[0]);
+    btn.querySelector('.back img').src = '/static/cards/thumbs/' + pick[0] + '.jpg';
+    btn.classList.add('flipped');
+    deck.querySelectorAll('.card3d:not(.flipped)').forEach(c => c.classList.add('dimmed'));
+    deckName.textContent = '🃏 ' + pick[1];
+    deckHook.textContent = pick[2];
+    deckResult.hidden = false;
+    window.goal && window.goal('card_pick');
+  });
+  document.getElementById('deck-again').addEventListener('click', (e) => {
+    e.preventDefault();
+    deck.querySelectorAll('.card3d').forEach(c => c.classList.remove('flipped', 'dimmed'));
+    deckResult.hidden = true;
+    if (deckUsed.length >= DECK_POOL.length - 1) deckUsed = [];
+  });
 
   // Плавающая CTA: показываем после ухода hero с экрана (не мешаем первому экрану)
   const sticky = document.querySelector('.sticky-cta');

@@ -257,12 +257,11 @@ async def cover() -> FileResponse:
 _CARD_FILE_RE = re.compile(r"^[a-z]+_(?:\d{2}|page|knight|queen|king)\.jpg$")
 
 
-@app.get("/static/cards/{name}", include_in_schema=False)
-async def card_image(name: str) -> FileResponse:
-    """Картинки карт для лендинга. Строгий whitelist имени — защита от traversal."""
+def _card_file_response(base_dir: Path, name: str) -> FileResponse:
+    """Картинка карты по whitelist-имени — защита от traversal."""
     if not _CARD_FILE_RE.match(name):
         raise HTTPException(status_code=404)
-    path = CARDS_DIR / name
+    path = base_dir / name
     if not path.exists():
         raise HTTPException(status_code=404)
     return FileResponse(
@@ -270,3 +269,14 @@ async def card_image(name: str) -> FileResponse:
         media_type="image/jpeg",
         headers={"Cache-Control": "public, max-age=86400"},
     )
+
+
+@app.get("/static/cards/thumbs/{name}", include_in_schema=False)
+async def card_thumb(name: str) -> FileResponse:
+    """Лёгкие превью карт (см. scripts/make_landing_thumbs.py)."""
+    return _card_file_response(CARDS_DIR / "thumbs", name)
+
+
+@app.get("/static/cards/{name}", include_in_schema=False)
+async def card_image(name: str) -> FileResponse:
+    return _card_file_response(CARDS_DIR, name)
