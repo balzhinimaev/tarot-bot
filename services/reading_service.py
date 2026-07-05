@@ -91,11 +91,13 @@ class ReadingService:
         spread: Spread,
         question: str | None,
         on_cards_drawn: Callable[[list[DrawnCard]], Awaitable[None]] | None = None,
+        pair_block: str | None = None,
     ) -> ReadingOutcome:
         """Полный поток расклада. Бросает Premium/NoAccess/GenerationFailed.
 
         on_cards_drawn вызывается сразу после вытягивания карт, ДО генерации
         толкования — бот показывает фото карт, пока пишется текст.
+        pair_block — астро-нумерологический портрет пары (расклады на отношения).
         """
         if spread.premium and not await self.access.can_use_premium(user):
             raise PremiumRequiredError(spread.id)
@@ -115,6 +117,7 @@ class ReadingService:
                 question,
                 profile_block=profile_block,
                 memory_block=memory_block,
+                pair_block=pair_block,
             )
             result = await self.openai.interpret(context, tone=user.tone)
         except Exception as e:

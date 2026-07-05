@@ -5,6 +5,8 @@
 """
 
 import html
+import re
+from datetime import date, datetime
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -26,6 +28,7 @@ from bot import texts
 from bot.keyboards.menu import (
     back_to_menu_kb,
     buy_entry_kb,
+    partner_kb,
     profile_nudge_kb,
     reading_result_kb,
     skip_question_kb,
@@ -34,6 +37,8 @@ from bot.states.reading import ReadingStates
 from bot.utils import split_long_message
 from core.config import Settings
 from core.logging import get_logger
+from core.personalization import analyze_pair
+from db.models import User
 from db.repositories import ReadingRepository, UserRepository
 from services.access_service import AccessService
 from services.card_image_service import CardImageService
@@ -54,6 +59,34 @@ logger = get_logger(__name__)
 router = Router(name="readings")
 
 MAX_CAPTION_LENGTH = 1024  # лимит Telegram на подпись к фото
+# «Имя ДД.ММ.ГГГГ» — имя опционально, дата обязательна
+_PARTNER_DATE_RE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
+MIN_BIRTH_YEAR = 1900
+
+
+def _parse_partner(text: str) -> tuple[str | None, date] | None:
+    """Разбирает «Имя ДД.ММ.ГГГГ» (имя опционально). None — дата не распознана."""
+    match = _PARTNER_DATE_RE.search(text)
+    if not match:
+        return None
+    try:
+        birth = datetime.strptime(match.group(0), "%d.%m.%Y").date()
+    except ValueError:
+        return None
+    if birth.year < MIN_BIRTH_YEAR or birth > date.today():
+        return None
+    name = (text[: match.start()] + text[match.end() :]).strip(" ,.-—")
+    return (name[:64] or None), birth
+
+
+async def _ask_partner(
+    message: Message, state: FSMContext, user: User, spread_id: str, question: str | None
+) -> None:
+    """Шаг данных партнёра для расклада на отношения."""
+    await state.set_state(ReadingStates.waiting_partner)
+    await state.update_data(spread_id=spread_id, question=question)
+    saved_date = user.partner_birth_date.strftime("%d.%m.%Y") if user.partner_birth_date else None
+    await message.answer(texts.ASK_PARTNER, reply_markup=partner_kb(user.partner_name, saved_date))
 
 
 @router.callback_query(F.data.startswith("spread:"))
@@ -132,19 +165,28 @@ async def msg_question(
     card_images: CardImageService,
     settings: Settings,
 ) -> None:
-    """Получили текст вопроса — делаем расклад."""
+    """Получили текст вопроса — делаем расклад (для «Любви» — сначала шаг партнёра)."""
     assert message.text is not None and message.from_user is not None
     if len(message.text) > MAX_QUESTION_LENGTH:
         await message.answer(texts.QUESTION_TOO_LONG)
         return
     data = await state.get_data()
     spread = tarot.get_spread(data["spread_id"])
+    question = message.text.strip()
+    if spread.id == "love":
+        user, _ = await user_repo.get_or_create(
+            tg_id=message.from_user.id,
+            username=message.from_user.username,
+            first_name=message.from_user.first_name,
+        )
+        await _ask_partner(message, state, user, spread.id, question)
+        return
     await _run_reading(
         message,
         message.from_user,
         state,
         spread,
-        message.text.strip(),
+        question,
         tarot,
         openai_service,
         access,
@@ -172,12 +214,204 @@ async def cb_skip_question(
     data = await state.get_data()
     spread = tarot.get_spread(data["spread_id"])
     await callback.answer()
+    if spread.id == "love":
+        user, _ = await user_repo.get_or_create(
+            tg_id=callback.from_user.id,
+            username=callback.from_user.username,
+            first_name=callback.from_user.first_name,
+        )
+        await _ask_partner(callback.message, state, user, spread.id, None)
+        return
     await _run_reading(
         callback.message,
         callback.from_user,
         state,
         spread,
         None,
+        tarot,
+        openai_service,
+        access,
+        user_repo,
+        reading_repo,
+        card_images,
+        settings,
+    )
+
+
+# --- Шаг данных партнёра (расклад «Любовь и отношения») -------------------------
+
+
+async def _partner_step_context(
+    callback_or_message: Message,
+    tg_user: TgUser,
+    state: FSMContext,
+    user_repo: UserRepository,
+    tarot: TarotService,
+) -> tuple[User, Spread, str | None]:
+    data = await state.get_data()
+    user, _ = await user_repo.get_or_create(
+        tg_id=tg_user.id, username=tg_user.username, first_name=tg_user.first_name
+    )
+    return user, tarot.get_spread(data["spread_id"]), data.get("question")
+
+
+async def _run_pair_reading(
+    message: Message,
+    tg_user: TgUser,
+    state: FSMContext,
+    user: User,
+    spread: Spread,
+    question: str | None,
+    partner_name: str | None,
+    partner_birth: date,
+    tarot: TarotService,
+    openai_service: OpenAIService,
+    access: AccessService,
+    user_repo: UserRepository,
+    reading_repo: ReadingRepository,
+    card_images: CardImageService,
+    settings: Settings,
+) -> None:
+    """Карточка пары → расклад с парным блоком в контексте."""
+    analysis = analyze_pair(
+        user.display_name or user.first_name, user.birth_date, partner_name, partner_birth
+    )
+    await message.answer(analysis.card_html + texts.PARTNER_SAVED_HINT)
+    await _run_reading(
+        message,
+        tg_user,
+        state,
+        spread,
+        question,
+        tarot,
+        openai_service,
+        access,
+        user_repo,
+        reading_repo,
+        card_images,
+        settings,
+        pair_block=analysis.llm_block,
+    )
+
+
+@router.callback_query(ReadingStates.waiting_partner, F.data == "partner:skip")
+async def cb_partner_skip(
+    callback: CallbackQuery,
+    state: FSMContext,
+    tarot: TarotService,
+    openai_service: OpenAIService,
+    access: AccessService,
+    user_repo: UserRepository,
+    reading_repo: ReadingRepository,
+    card_images: CardImageService,
+    settings: Settings,
+) -> None:
+    assert isinstance(callback.message, Message)
+    await callback.answer()
+    _, spread, question = await _partner_step_context(
+        callback.message, callback.from_user, state, user_repo, tarot
+    )
+    await _run_reading(
+        callback.message,
+        callback.from_user,
+        state,
+        spread,
+        question,
+        tarot,
+        openai_service,
+        access,
+        user_repo,
+        reading_repo,
+        card_images,
+        settings,
+    )
+
+
+@router.callback_query(ReadingStates.waiting_partner, F.data == "partner:saved")
+async def cb_partner_saved(
+    callback: CallbackQuery,
+    state: FSMContext,
+    tarot: TarotService,
+    openai_service: OpenAIService,
+    access: AccessService,
+    user_repo: UserRepository,
+    reading_repo: ReadingRepository,
+    card_images: CardImageService,
+    settings: Settings,
+) -> None:
+    """Расклад про сохранённого партнёра — в один тап."""
+    assert isinstance(callback.message, Message)
+    await callback.answer()
+    user, spread, question = await _partner_step_context(
+        callback.message, callback.from_user, state, user_repo, tarot
+    )
+    if user.partner_birth_date is None:  # кнопка из старого сообщения
+        await _run_reading(
+            callback.message,
+            callback.from_user,
+            state,
+            spread,
+            question,
+            tarot,
+            openai_service,
+            access,
+            user_repo,
+            reading_repo,
+            card_images,
+            settings,
+        )
+        return
+    await _run_pair_reading(
+        callback.message,
+        callback.from_user,
+        state,
+        user,
+        spread,
+        question,
+        user.partner_name,
+        user.partner_birth_date,
+        tarot,
+        openai_service,
+        access,
+        user_repo,
+        reading_repo,
+        card_images,
+        settings,
+    )
+
+
+@router.message(ReadingStates.waiting_partner, F.text)
+async def msg_partner(
+    message: Message,
+    state: FSMContext,
+    tarot: TarotService,
+    openai_service: OpenAIService,
+    access: AccessService,
+    user_repo: UserRepository,
+    reading_repo: ReadingRepository,
+    card_images: CardImageService,
+    settings: Settings,
+) -> None:
+    """«Имя ДД.ММ.ГГГГ» — сохраняем партнёра, показываем портрет пары, раскладываем."""
+    assert message.text is not None and message.from_user is not None
+    parsed = _parse_partner(message.text)
+    if parsed is None:
+        await message.answer(texts.PARTNER_INVALID)
+        return
+    partner_name, partner_birth = parsed
+    user, spread, question = await _partner_step_context(
+        message, message.from_user, state, user_repo, tarot
+    )
+    await user_repo.set_partner(user, partner_name, partner_birth)
+    await _run_pair_reading(
+        message,
+        message.from_user,
+        state,
+        user,
+        spread,
+        question,
+        partner_name,
+        partner_birth,
         tarot,
         openai_service,
         access,
@@ -201,6 +435,7 @@ async def _run_reading(
     reading_repo: ReadingRepository,
     card_images: CardImageService,
     settings: Settings,
+    pair_block: str | None = None,
 ) -> None:
     """Общий поток: лимит → карты → OpenAI → сохранение → ответ."""
     assert message.bot is not None
@@ -225,7 +460,9 @@ async def _run_reading(
     try:
         # Генерация занимает несколько секунд — держим индикатор «печатает…»
         async with ChatActionSender.typing(bot=message.bot, chat_id=message.chat.id):
-            outcome = await service.run(user, spread, question, on_cards_drawn=show_cards)
+            outcome = await service.run(
+                user, spread, question, on_cards_drawn=show_cards, pair_block=pair_block
+            )
     except NoAccessError:
         await message.answer(
             texts.LIMIT_REACHED.format(limit=access.limits.free_per_day),

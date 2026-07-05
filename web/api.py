@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import Settings
 from core.logging import get_logger
-from core.personalization import life_path_number, zodiac_sign
+from core.personalization import analyze_pair, life_path_number, zodiac_sign
 from core.prompts import TONE_TITLES
 from db.models import Reading, User
 from db.repositories import (
@@ -328,6 +328,10 @@ async def me(request: Request) -> JSONResponse:
             "email": user.email,
             "display_name": user.display_name,
             "birth_date": user.birth_date.strftime("%d.%m.%Y") if user.birth_date else None,
+            "partner_name": user.partner_name,
+            "partner_birth_date": (
+                user.partner_birth_date.strftime("%d.%m.%Y") if user.partner_birth_date else None
+            ),
             "tone": user.tone,
             "tones": TONE_TITLES,
             "balances": _balances(status, settings),
@@ -411,6 +415,9 @@ async def update_profile(request: Request, body: ProfileBody) -> JSONResponse:
 class ReadingBody(BaseModel):
     spread_id: str
     question: str | None = None
+    # Данные партнёра для раскладов на отношения (опционально)
+    partner_name: str | None = None
+    partner_birth_date: str | None = None  # ДД.ММ.ГГГГ
 
 
 class FollowUpBody(BaseModel):
@@ -436,8 +443,29 @@ async def make_reading(request: Request, body: ReadingBody) -> JSONResponse:
         user = await _load_user(session, user_id)
         access = _access(request, session)
         service = _reading_service(request, session)
+
+        # Портрет пары (расклад на отношения): формулы без LLM + сохранение партнёра
+        pair_block = None
+        pair_card = None
+        if spread.id == "love" and body.partner_birth_date:
+            try:
+                partner_birth = datetime.strptime(
+                    body.partner_birth_date.strip(), "%d.%m.%Y"
+                ).date()
+            except ValueError:
+                raise HTTPException(
+                    status_code=400, detail="Дата рождения партнёра в формате ДД.ММ.ГГГГ"
+                ) from None
+            if partner_birth.year < MIN_BIRTH_YEAR or partner_birth > date.today():
+                raise HTTPException(status_code=400, detail="Проверьте дату рождения партнёра")
+            partner_name = (body.partner_name or "").strip()[:MAX_NAME_LENGTH] or None
+            await UserRepository(session).set_partner(user, partner_name, partner_birth)
+            analysis = analyze_pair(user.display_name, user.birth_date, partner_name, partner_birth)
+            pair_block = analysis.llm_block
+            pair_card = analysis.card_html
+
         try:
-            outcome = await service.run(user, spread, question)
+            outcome = await service.run(user, spread, question, pair_block=pair_block)
         except PremiumRequiredError:
             raise HTTPException(
                 status_code=403, detail="Этот расклад доступен по подписке"
@@ -459,6 +487,7 @@ async def make_reading(request: Request, body: ReadingBody) -> JSONResponse:
             "spread": {"id": spread.id, "title": spread.title, "emoji": spread.emoji},
             "cards": _card_payload(outcome.drawn),
             "interpretation": sanitize_telegram_html(outcome.interpretation),
+            "pair_card": pair_card,
             "follow_up_available": True,
             "balances": _balances(status, settings),
         }

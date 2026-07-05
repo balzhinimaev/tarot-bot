@@ -219,8 +219,9 @@ class TarotService:
         *,
         profile_block: str | None = None,
         memory_block: str | None = None,
+        pair_block: str | None = None,
     ) -> str:
-        """Собирает контекст для OpenAI: расклад, вопрос, профиль, память и карты."""
+        """Собирает контекст для OpenAI: расклад, вопрос, профиль, пара, память, карты."""
         domain = detect_domain(spread, question)
         parts = [f"Тип расклада: {spread.title}.", spread.prompt_hint]
         if spread.synthesis_hint:
@@ -233,6 +234,8 @@ class TarotService:
         parts.append(f"Сфера вопроса: {DOMAIN_TITLES[domain]}.")
         if profile_block:
             parts.append(f"\n{profile_block}")
+        if pair_block:
+            parts.append(f"\n{pair_block}")
         if memory_block:
             parts.append(
                 "\nПрошлые обращения человека (используй только если они действительно "

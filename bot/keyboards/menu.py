@@ -90,6 +90,22 @@ def profile_nudge_kb() -> InlineKeyboardMarkup:
     )
 
 
+def partner_kb(saved_name: str | None, saved_date: str | None) -> InlineKeyboardMarkup:
+    """Шаг данных партнёра в раскладе на отношения: сохранённый партнёр + пропуск."""
+    rows = []
+    if saved_name and saved_date:
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"💞 Про {saved_name} ({saved_date})", callback_data="partner:saved"
+                )
+            ]
+        )
+    rows.append([InlineKeyboardButton(text="Без данных партнёра ➡️", callback_data="partner:skip")])
+    rows.append([InlineKeyboardButton(text="◀️ Назад в меню", callback_data="open_menu")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 def reading_result_kb(reading_id: int) -> InlineKeyboardMarkup:
     """Клавиатура под толкованием: одно бесплатное уточнение + меню."""
     return InlineKeyboardMarkup(

@@ -25,6 +25,9 @@ class User(Base):
     # Персонализация раскладов (опционально): как обращаться и дата рождения
     display_name: Mapped[str | None] = mapped_column(String(64))
     birth_date: Mapped[date | None] = mapped_column(Date)
+    # Сохранённый партнёр для раскладов на отношения (последний введённый)
+    partner_name: Mapped[str | None] = mapped_column(String(64))
+    partner_birth_date: Mapped[date | None] = mapped_column(Date)
     # Статус: active | banned
     status: Mapped[str] = mapped_column(String(16), default="active", server_default="active")
     # Купленные расклады (пакеты) — не сгорают

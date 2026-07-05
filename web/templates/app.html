@@ -39,6 +39,20 @@
     <div id="q-wrap" class="card" hidden>
       <label class="lbl" for="question">Ваш вопрос <span id="q-hint" class="note"></span></label>
       <input id="question" class="field" maxlength="500" placeholder="Например: как будут развиваться мои отношения с…">
+      <div id="partner-wrap" hidden style="margin-top:14px;">
+        <p class="note" style="margin-bottom:10px;">💞 Чтобы карты увидели вас двоих, расскажите о втором
+          человеке — учтём стихии знаков, числа пути и число пары <i>(по желанию)</i>:</p>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;">
+          <div>
+            <label class="lbl" for="partner-name">Имя</label>
+            <input id="partner-name" class="field" maxlength="64" placeholder="Имя">
+          </div>
+          <div>
+            <label class="lbl" for="partner-birth">Дата рождения</label>
+            <input id="partner-birth" class="field" placeholder="ДД.ММ.ГГГГ" inputmode="numeric">
+          </div>
+        </div>
+      </div>
       <button class="btn btn-primary btn-block" id="do-reading" style="margin-top:14px;">🔮 Разложить карты</button>
       <p id="reading-error" class="err" hidden></p>
     </div>
@@ -128,6 +142,8 @@
   .rr-fig figcaption { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
   .rr-text { font-size: 15.5px; line-height: 1.7; }
   .rr-text blockquote { border-left: 3px solid var(--accent); padding-left: 12px; margin: 10px 0; color: var(--muted); }
+  .pair-card { background: rgba(201,163,92,.07); border: 1px dashed var(--accent); border-radius: 14px;
+               padding: 14px 16px; margin-bottom: 16px; font-size: 14.5px; line-height: 1.65; }
   .fu { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 16px; }
   .fu-q { font-size: 14px; color: var(--accent-soft); margin-bottom: 8px; }
 
@@ -186,6 +202,10 @@
     document.getElementById('bal-sub').textContent = b.has_subscription ? '∞' : '—';
     document.getElementById('bal-sub-label').textContent =
       b.has_subscription ? ('до ' + (b.subscription_until || '')) : 'без подписки';
+    if (data.partner_name && !document.getElementById('partner-name').value)
+      document.getElementById('partner-name').value = data.partner_name;
+    if (data.partner_birth_date && !document.getElementById('partner-birth').value)
+      document.getElementById('partner-birth').value = data.partner_birth_date;
   }
 
   // --- Выбор расклада ---
@@ -201,6 +221,7 @@
       selectedSpread = tile.dataset;
       readingError.hidden = true;
       qWrap.hidden = false;
+      document.getElementById('partner-wrap').hidden = tile.dataset.id !== 'love';
       const mode = tile.dataset.q;
       qInput.parentElement.querySelectorAll('label, #question').forEach(el => {
         el.style.display = mode === 'none' ? 'none' : '';
@@ -219,6 +240,9 @@
     let html = '<h3>' + (data.spread.emoji || data.emoji || '🃏') + ' ' + (data.spread.title || data.spread_title) + '</h3>';
     if (data.question) html += '<p class="fu-q">💬 ' + escapeHtml(data.question) + '</p>';
     html += '<div class="rr-cards">' + cardsHtml + '</div>';
+    if (data.pair_card) {
+      html += '<div class="pair-card">' + data.pair_card.replace(/\n/g, '<br>') + '</div>';
+    }
     html += '<div class="rr-text">' + data.interpretation + '</div>';
     if (data.follow_up_question && data.follow_up_answer) {
       html += '<div class="fu"><div class="fu-q">💬 Уточнение: ' + escapeHtml(data.follow_up_question) + '</div>' +
@@ -249,7 +273,13 @@
       readingError.textContent = 'Для этого расклада нужен вопрос.'; readingError.hidden = false; return;
     }
     doReadingBtn.disabled = true; doReadingBtn.textContent = '🃏 Тасуем колоду и читаем карты…';
-    const { ok, status, data } = await postJSON('/api/reading', { spread_id: selectedSpread.id, question });
+    const body = { spread_id: selectedSpread.id, question };
+    if (selectedSpread.id === 'love') {
+      const pn = document.getElementById('partner-name').value.trim();
+      const pb = document.getElementById('partner-birth').value.trim();
+      if (pb) { body.partner_name = pn || null; body.partner_birth_date = pb; }
+    }
+    const { ok, status, data } = await postJSON('/api/reading', body);
     doReadingBtn.disabled = false; doReadingBtn.textContent = '🔮 Разложить карты';
     if (ok) {
       renderReading(data, document.getElementById('reading-result'), true);

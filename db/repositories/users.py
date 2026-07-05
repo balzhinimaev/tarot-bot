@@ -110,6 +110,11 @@ class UserRepository:
         user.birth_date = birth
         await self.session.commit()
 
+    async def set_partner(self, user: User, name: str | None, birth: date) -> None:
+        user.partner_name = name
+        user.partner_birth_date = birth
+        await self.session.commit()
+
     async def add_paid_readings(self, user: User, count: int) -> None:
         user.paid_readings += count
         await self.session.commit()
