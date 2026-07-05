@@ -11,6 +11,15 @@
   {% block og_image %}<meta property="og:image" content="{{ base_url }}static/cover.jpg">{% endblock %}
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔮</text></svg>">
   <link rel="preconnect" href="https://t.me">
+  <script>
+    // Светлая тема кабинета: применяем до отрисовки, чтобы не мигало
+    try {
+      if (location.pathname === '/app' || location.pathname === '/register') {
+        const t = localStorage.getItem('arcana_theme');
+        if (t === 'light') document.documentElement.dataset.theme = 'light';
+      }
+    } catch (e) {}
+  </script>
   <!-- Подтверждение домена для Яндекс 360 (почта noreply@arcanabot.ru) -->
   <meta name="yandex-verification" content="82c4875d162aaa2e">
   {% if metrika_id %}
@@ -39,6 +48,27 @@
       --radius: 18px;
       --shadow: 0 18px 50px rgba(0,0,0,.45);
     }
+    html[data-theme="light"] {
+      --bg: #f5f1e8;
+      --bg-2: #ece5d6;
+      --bg-card: #fffdf7;
+      --bg-card-2: #f6efe0;
+      --border: #e0d5bc;
+      --accent: #a87f35;
+      --accent-soft: #8a6423;
+      --accent-2: #6c48c9;
+      --text: #2b2145;
+      --muted: #6f6890;
+      --shadow: 0 16px 44px rgba(96, 74, 32, .16);
+    }
+    html[data-theme="light"] body {
+      background:
+        radial-gradient(900px 500px at 85% -120px, rgba(108, 72, 201, .10), transparent 60%),
+        radial-gradient(1100px 600px at 10% -60px, rgba(168, 127, 53, .12), transparent 55%),
+        var(--bg);
+    }
+    html[data-theme="light"] .field { background: #fffdf7; }
+    html[data-theme="light"] .btn-primary { color: #241a06; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {

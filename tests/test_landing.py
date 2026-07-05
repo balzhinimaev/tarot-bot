@@ -109,7 +109,7 @@ def test_landing_funnels_to_bot():
     text = client.get("/", headers=HUMAN_UA).text
     assert "Telegram" in text
     assert 'href="/go"' in text
-    assert "/register" not in text
+    assert 'href="/register"' not in text  # CTA не ведёт на веб-регистрацию
     # Требование Директа для темы гаданий: никаких гарантий результата
     assert "гарант" not in text.lower() or "не гарантией" in text.lower()
     assert "18+" in text

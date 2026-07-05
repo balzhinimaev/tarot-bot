@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Arcana — кабинет{% endblock %}
-{% block nav_action %}<a class="nav-link" href="#" id="logout">Выйти</a>{% endblock %}
+{% block nav_action %}<span style="display:flex;gap:8px;align-items:center;">
+  <a class="nav-link" href="#" id="theme-toggle" title="Сменить тему">☀️</a>
+  <a class="nav-link" href="#" id="logout">Выйти</a>
+</span>{% endblock %}
 
 {% block body %}
 <div class="wrap">
@@ -254,6 +257,14 @@
   .pill input:checked + span { border-color: var(--accent); color: var(--accent-soft); background: rgba(201,163,92,.1); }
 
   .free-note { margin: 14px 0 16px; text-align: center; border-style: dashed; border-color: var(--accent); color: var(--accent-soft); }
+
+  /* Светлая тема: тёмные вкрапления кабинета */
+  html[data-theme="light"] .pt-grid > div { background: #fff; }
+  html[data-theme="light"] .balance { background: linear-gradient(135deg, rgba(168,127,53,.10), rgba(108,72,201,.06)),
+                                       linear-gradient(180deg, var(--bg-card-2), var(--bg-card)); }
+  html[data-theme="light"] .rr-fig img, html[data-theme="light"] .ff { box-shadow: 0 8px 18px rgba(96,74,32,.25); }
+  html[data-theme="light"] .pair-card { background: rgba(168,127,53,.08); }
+  html[data-theme="light"] .tab.active { box-shadow: inset 0 0 18px rgba(168,127,53,.08); }
   .price-card { text-align: center; }
   .price-card .price { font-size: 30px; font-weight: 700; color: var(--accent-soft); margin: 6px 0; font-family: Georgia, serif; }
 </style>
@@ -497,6 +508,21 @@
         alert(data.detail || 'Платёж не создан, попробуйте позже.');
       }
     });
+  });
+
+  // --- Тема ---
+  const themeToggle = document.getElementById('theme-toggle');
+  function applyThemeIcon() {
+    themeToggle.textContent = document.documentElement.dataset.theme === 'light' ? '🌙' : '☀️';
+  }
+  applyThemeIcon();
+  themeToggle.addEventListener('click', (e) => {
+    e.preventDefault();
+    const light = document.documentElement.dataset.theme !== 'light';
+    if (light) document.documentElement.dataset.theme = 'light';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('arcana_theme', light ? 'light' : 'dark'); } catch (err) {}
+    applyThemeIcon();
   });
 
   // --- Выход ---
