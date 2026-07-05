@@ -10,7 +10,8 @@
 
   <!-- Шапка: приветствие + балансы -->
   <section class="cab-top">
-    <h2 style="text-align:left;">✨ {{ display_name or email }}</h2>
+    <h2 style="text-align:left;">{{ display_name or email }}</h2>
+    <div class="ornament"><span>✦ ✦ ✦</span></div>
     <div class="balance card" id="balance">
       <div><b id="bal-free">{{ status.free_remaining }}</b><span>беспл. сегодня</span></div>
       <div><b id="bal-paid">{{ status.paid_readings }}</b><span>купленных</span></div>
@@ -137,11 +138,22 @@
 <style>
   .cab-top { padding: 16px 0 8px; }
   .cab-top h2 { font-size: clamp(22px, 4vw, 30px); font-weight: 600; }
-  .balance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; padding: 20px 14px; margin-top: 18px;
-             background: linear-gradient(135deg, rgba(201,163,92,.06), rgba(155,109,255,.04)), linear-gradient(180deg, var(--bg-card-2), var(--bg-card)); }
+  .balance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; padding: 22px 14px; margin-top: 16px;
+             position: relative; border: none; border-radius: var(--radius);
+             background: linear-gradient(135deg, rgba(201,163,92,.07), rgba(155,109,255,.04)), linear-gradient(180deg, var(--bg-card-2), var(--bg-card));
+             box-shadow: var(--shadow); }
+  .balance::before { content: ""; position: absolute; inset: 0; border-radius: var(--radius); padding: 1px;
+             background: linear-gradient(135deg, rgba(201,163,92,.55), rgba(201,163,92,.08) 40%, rgba(155,109,255,.25));
+             -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+             -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+  .balance::after { content: ""; position: absolute; top: 0; left: 8%; right: 55%; height: 1px;
+             background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); }
   .balance > div { position: relative; }
   .balance > div + div::before { content: ""; position: absolute; left: -5px; top: 22%; bottom: 22%; width: 1px; background: var(--border); }
-  .balance b { display: block; font-size: 26px; font-weight: 400; color: var(--accent-soft); font-family: Georgia, serif; line-height: 1.2; }
+  .balance b { display: block; font-size: 28px; font-weight: 500; line-height: 1.2;
+               font-family: "Cormorant Garamond", Georgia, serif;
+               background: linear-gradient(120deg, var(--accent-soft) 20%, var(--accent) 85%);
+               -webkit-background-clip: text; background-clip: text; color: transparent; }
   .balance span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .7px; }
 
   .tabs { display: flex; gap: 6px; margin: 26px 0 10px; overflow-x: auto; scrollbar-width: none;
@@ -197,7 +209,7 @@
 
   .rr { margin-top: 18px; animation: rr-in .5s ease; }
   @keyframes rr-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  .rr h3 { margin-bottom: 16px; font-size: 21px; font-weight: 600; }
+  .rr h3 { margin-bottom: 16px; font-size: 24px; font-weight: 600; font-family: "Cormorant Garamond", Georgia, serif; }
   .rr-cards { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
   .rr-fig { margin: 0; text-align: center; width: 96px; animation: card-in .55s cubic-bezier(.22,1,.36,1) both; }
   .flip { position: relative; width: 96px; aspect-ratio: 300/517; perspective: 560px; }
@@ -244,7 +256,7 @@
   .portrait { border-color: rgba(201,163,92,.4);
               background: linear-gradient(135deg, rgba(201,163,92,.08), rgba(155,109,255,.05)),
                           linear-gradient(180deg, var(--bg-card-2), var(--bg-card)); }
-  .pt-head { font-size: 16.5px; margin-bottom: 12px; }
+  .pt-head { font-size: 19px; margin-bottom: 14px; font-family: "Cormorant Garamond", Georgia, serif; }
   .pt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
   .pt-grid > div { background: rgba(18,13,36,.45); border: 1px solid var(--border); border-radius: 10px; padding: 10px 4px; }
   .pt-k { display: block; font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
@@ -266,7 +278,10 @@
   html[data-theme="light"] .pair-card { background: rgba(168,127,53,.08); }
   html[data-theme="light"] .tab.active { box-shadow: inset 0 0 18px rgba(168,127,53,.08); }
   .price-card { text-align: center; }
-  .price-card .price { font-size: 30px; font-weight: 400; color: var(--accent-soft); margin: 8px 0 6px; font-family: Georgia, serif; }
+  .price-card .price { font-size: 32px; font-weight: 500; margin: 8px 0 6px;
+               font-family: "Cormorant Garamond", Georgia, serif;
+               background: linear-gradient(120deg, var(--accent-soft) 20%, var(--accent) 85%);
+               -webkit-background-clip: text; background-clip: text; color: transparent; }
 
   /* --- Мобильная версия --- */
   @media (max-width: 640px) {
