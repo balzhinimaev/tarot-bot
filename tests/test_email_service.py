@@ -19,12 +19,15 @@ from services.email_service import (  # noqa: E402
 settings = get_settings()
 
 
-def test_console_sender_by_default():
+def test_console_sender_by_default(monkeypatch):
+    monkeypatch.setattr(settings, "email_provider", "console")
     assert isinstance(build_email_sender(settings), ConsoleEmailSender)
 
 
 def test_smtp_sender_requires_host_and_from(monkeypatch):
     monkeypatch.setattr(settings, "email_provider", "smtp")
+    monkeypatch.setattr(settings, "smtp_host", "")
+    monkeypatch.setattr(settings, "email_from", "")
     assert isinstance(build_email_sender(settings), ConsoleEmailSender)  # host/from пустые
     monkeypatch.setattr(settings, "smtp_host", "smtp.example.com")
     monkeypatch.setattr(settings, "email_from", "noreply@example.com")
@@ -53,5 +56,10 @@ async def test_smtp_sender_builds_message(monkeypatch):
     await sender.send_code("a@example.com", "123456")
     msg = sent["msg"]
     assert msg["To"] == "a@example.com"
-    assert msg["From"] == "noreply@example.com"
-    assert "123456" in msg.get_content()
+    assert "noreply@example.com" in msg["From"]
+    assert "123456" in msg["Subject"]  # код в теме — виден из уведомления
+    plain = msg.get_body(preferencelist=("plain",))
+    html = msg.get_body(preferencelist=("html",))
+    assert plain is not None and "123456" in plain.get_content()
+    assert html is not None and "123456" in html.get_content()
+    assert "Arcana" in html.get_content()
