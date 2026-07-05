@@ -234,7 +234,8 @@
 
   .h-list { list-style: none; padding: 0; margin-top: 18px; display: grid; gap: 10px; }
   .h-item { padding: 16px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card);
-            cursor: pointer; display: flex; gap: 10px; align-items: baseline; transition: border-color .15s, transform .15s; }
+            cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline;
+            transition: border-color .15s, transform .15s; }
   .h-item:hover { border-color: var(--accent); transform: translateX(3px); }
   .h-date { color: var(--muted); font-size: 12.5px; margin-left: auto; white-space: nowrap; }
   .h-q { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
@@ -266,6 +267,60 @@
   html[data-theme="light"] .tab.active { box-shadow: inset 0 0 18px rgba(168,127,53,.08); }
   .price-card { text-align: center; }
   .price-card .price { font-size: 30px; font-weight: 400; color: var(--accent-soft); margin: 8px 0 6px; font-family: Georgia, serif; }
+
+  /* --- Мобильная версия --- */
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .cab-top { padding: 10px 0 4px; }
+
+    /* Балансы: 2×2 вместо тесных 4 колонок */
+    .balance { grid-template-columns: repeat(2, 1fr); gap: 14px 10px; padding: 18px 12px; }
+    .balance > div + div::before { display: none; }
+    .balance > div:nth-child(even)::before { display: block; content: ""; position: absolute;
+      left: -5px; top: 22%; bottom: 22%; width: 1px; background: var(--border); }
+
+    /* Табы: компактнее, но тап-таргет ≥44px */
+    .tabs { gap: 4px; margin: 18px 0 8px; }
+    .tab { padding: 12px 6px; font-size: 12.5px; }
+
+    /* Расклады: две компактные колонки вместо длинной ленты */
+    .spreads-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+    .spread-tile { padding: 14px 12px; gap: 5px; }
+    .s-emoji { font-size: 22px; }
+    .s-title { font-size: 13.5px; line-height: 1.35; }
+    .s-desc { display: none; }  /* описания на телефоне — шум; название говорит само */
+    .s-badge { display: inline-block; margin-top: 2px; }
+
+    /* Форма вопроса и партнёра */
+    #q-wrap { padding: 20px 16px; }
+    #partner-wrap > div { grid-template-columns: 1fr !important; }
+
+    /* Результат: карты компактнее, кельтский крест не разваливается */
+    .rr { padding: 20px 16px; }
+    .rr-cards { gap: 8px; justify-content: center; }
+    .rr-fig { width: calc((100% - 32px) / 5); min-width: 56px; max-width: 82px; }
+    .flip { width: 100%; }
+    .rr-fig figcaption { font-size: 9.5px; margin-top: 5px; }
+    .rr-text { font-size: 15px; }
+
+    /* История: дата уходит на свою строку, превью вопроса — на всю ширину */
+    .h-item { padding: 14px 16px; }
+    .h-q { max-width: 100%; flex-basis: 100%; order: 3; }
+    .h-date { margin-left: auto; }
+
+    /* Портрет и тарифы */
+    .pt-grid { grid-template-columns: repeat(2, 1fr); }
+    .free-note, .price-card { padding: 20px 16px; }
+
+    /* Загрузка */
+    .shuffle-box { padding: 24px 14px; }
+  }
+
+  /* Совсем узкие экраны */
+  @media (max-width: 360px) {
+    .tab { font-size: 11.5px; padding: 12px 4px; }
+    .balance b { font-size: 22px; }
+  }
 </style>
 {% endblock %}
 
