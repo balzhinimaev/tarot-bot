@@ -71,11 +71,27 @@
   <section id="tab-history" hidden>
     <ul id="history-list" class="h-list"></ul>
     <p id="history-empty" class="note center" hidden>Раскладов пока нет — самое время сделать первый ✨</p>
+    <p id="history-back" class="note" style="margin-top:14px;" hidden>
+      <a href="#" style="color:var(--accent-soft);">← Ко всем раскладам</a></p>
     <div id="history-detail" class="card rr" hidden></div>
   </section>
 
   <!-- ТАБ: Профиль -->
   <section id="tab-profile" hidden>
+    {% if portrait %}
+    <div class="card portrait" style="max-width:480px;margin:0 auto 14px;">
+      <div class="pt-head">{{ portrait.emoji }} <b>{{ display_name or 'Ваш' }} эзотерический портрет</b></div>
+      <div class="pt-grid">
+        <div><span class="pt-k">Знак</span><span class="pt-v">{{ portrait.sign }}</span></div>
+        <div><span class="pt-k">Стихия</span><span class="pt-v">{{ portrait.element }}</span></div>
+        <div><span class="pt-k">Крест</span><span class="pt-v">{{ portrait.quality }}</span></div>
+        <div><span class="pt-k">Число пути</span><span class="pt-v">{{ portrait.path }}</span></div>
+      </div>
+      <p class="note" style="margin-top:10px;">✨ <i>{{ portrait.archetype | capitalize }}.</i>
+        {% if portrait.matrix %}<br>Психоматрица: {{ portrait.matrix }}.{% endif %}</p>
+      <p class="note" style="margin-top:8px;color:#7d739c;">Всё это карты учитывают в каждом вашем раскладе.</p>
+    </div>
+    {% endif %}
     <form id="profile-form" class="card" style="max-width:480px;margin:0 auto;">
       <p class="note" style="margin-bottom:16px;">Имя и дата рождения делают расклады персональнее:
         карты учитывают ваш знак зодиака и число жизненного пути.</p>
@@ -125,7 +141,9 @@
   .balance b { display: block; font-size: 24px; color: var(--accent-soft); font-family: Georgia, serif; line-height: 1.2; }
   .balance span { font-size: 11.5px; color: var(--muted); }
 
-  .tabs { display: flex; gap: 8px; margin: 18px 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .tabs { display: flex; gap: 8px; margin: 18px 0 6px; overflow-x: auto; scrollbar-width: none;
+          position: sticky; top: 0; z-index: 30; padding: 10px 0;
+          background: linear-gradient(180deg, var(--bg) 78%, transparent); }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { flex: 1; padding: 11px 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card);
          color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: inherit;
@@ -180,6 +198,20 @@
   .rr h3 { margin-bottom: 12px; font-size: 21px; }
   .rr-cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
   .rr-fig { margin: 0; text-align: center; width: 96px; animation: card-in .55s cubic-bezier(.22,1,.36,1) both; }
+  .flip { position: relative; width: 96px; aspect-ratio: 300/517; perspective: 560px; }
+  .ff { position: absolute; inset: 0; border-radius: 8px; overflow: hidden;
+        backface-visibility: hidden; -webkit-backface-visibility: hidden;
+        border: 1px solid var(--border); box-shadow: 0 8px 20px rgba(0,0,0,.4);
+        transition: transform .8s cubic-bezier(.3,.8,.3,1); }
+  .ff.front { background: radial-gradient(circle at 50% 34%, rgba(201,163,92,.30) 0, transparent 40%),
+              repeating-linear-gradient(45deg, rgba(201,163,92,.10) 0 2px, transparent 2px 10px),
+              linear-gradient(160deg, #241b46, #171130);
+              display: flex; align-items: center; justify-content: center;
+              color: var(--accent-soft); font-size: 22px; border-color: rgba(201,163,92,.45); }
+  .ff.back { transform: rotateY(180deg); background: #171130; }
+  .ff.back img { width: 100%; height: 100%; object-fit: cover; display: block; border: none; border-radius: 0; box-shadow: none; }
+  .flip.done .ff.front { transform: rotateY(180deg); }
+  .flip.done .ff.back { transform: rotateY(360deg); }
   .rr-fig:nth-child(1) { animation-delay: .05s; } .rr-fig:nth-child(2) { animation-delay: .15s; }
   .rr-fig:nth-child(3) { animation-delay: .25s; } .rr-fig:nth-child(4) { animation-delay: .35s; }
   .rr-fig:nth-child(5) { animation-delay: .45s; } .rr-fig:nth-child(6) { animation-delay: .55s; }
@@ -204,6 +236,16 @@
   .h-item:hover { border-color: var(--accent); transform: translateX(3px); }
   .h-date { color: var(--muted); font-size: 12.5px; margin-left: auto; white-space: nowrap; }
   .h-q { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+
+  /* Эзотерический портрет */
+  .portrait { border-color: rgba(201,163,92,.4);
+              background: linear-gradient(135deg, rgba(201,163,92,.08), rgba(155,109,255,.05)),
+                          linear-gradient(180deg, var(--bg-card-2), var(--bg-card)); }
+  .pt-head { font-size: 16.5px; margin-bottom: 12px; }
+  .pt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .pt-grid > div { background: rgba(18,13,36,.6); border: 1px solid var(--border); border-radius: 10px; padding: 8px 4px; }
+  .pt-k { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .pt-v { display: block; font-size: 14.5px; color: var(--accent-soft); font-weight: 600; margin-top: 2px; }
 
   .tone-pills { display: flex; gap: 8px; flex-wrap: wrap; }
   .pill input { display: none; }
@@ -285,7 +327,8 @@
   // --- Рендер расклада ---
   function renderReading(data, container, withFollowUp) {
     const cardsHtml = data.cards.map(c =>
-      '<figure class="rr-fig"><img src="' + c.thumb + '" alt="" class="' + (c.reversed ? 'rev' : '') + '">' +
+      '<figure class="rr-fig"><div class="flip"><span class="ff front">✦</span>' +
+      '<span class="ff back"><img src="' + c.thumb + '" alt="" class="' + (c.reversed ? 'rev' : '') + '"></span></div>' +
       '<figcaption>' + c.position + '<br><b>' + c.name + (c.reversed ? ' (перев.)' : '') + '</b></figcaption></figure>'
     ).join('');
     let html = '<h3>' + (data.spread.emoji || data.emoji || '🃏') + ' ' + (data.spread.title || data.spread_title) + '</h3>';
@@ -307,6 +350,9 @@
     }
     container.innerHTML = html;
     container.hidden = false;
+    container.querySelectorAll('.flip').forEach((el, i) => {
+      setTimeout(() => el.classList.add('done'), 350 + i * 280);
+    });
     const fuSend = container.querySelector('#fu-send');
     if (fuSend) fuSend.addEventListener('click', () => sendFollowUp(data.reading_id || data.id, container));
   }
@@ -400,13 +446,22 @@
       li.addEventListener('click', async () => {
         const res = await getJSON('/api/history/' + item.id);
         if (res.ok) {
+          list.hidden = true;
+          document.getElementById('history-back').hidden = false;
           renderReading(res.data, detail, false);
-          detail.scrollIntoView({ behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       });
       list.appendChild(li);
     });
   }
+
+  document.getElementById('history-back').addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('history-detail').hidden = true;
+    document.getElementById('history-back').hidden = true;
+    document.getElementById('history-list').hidden = false;
+  });
 
   // --- Профиль ---
   document.getElementById('profile-form').addEventListener('submit', async (e) => {

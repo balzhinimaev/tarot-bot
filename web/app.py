@@ -19,6 +19,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bot.setup import create_bot, create_dispatcher, on_startup
 from core.config import get_settings
 from core.logging import get_logger, setup_logging
+from core.personalization import (
+    LIFE_PATH_ARCHETYPES,
+    SIGN_EMOJI,
+    SIGN_TRAITS,
+    life_path_number,
+    matrix_highlights,
+    zodiac_sign,
+)
 from core.prompts import TONE_TITLES
 from core.web_plans import build_web_plans
 from db.base import create_engine, create_session_factory
@@ -279,6 +287,21 @@ async def app_page(request: Request, user: CurrentWebUser) -> HTMLResponse | Red
         status = await access.get_status(fresh)
     plans = list(build_web_plans(settings).values())
     spreads = list(request.app.state.tarot.spreads.values())
+    # Эзотерический портрет (чистые формулы) — карточка в табе «Профиль»
+    portrait = None
+    if fresh.birth_date:
+        sign = zodiac_sign(fresh.birth_date)
+        element, quality = SIGN_TRAITS[sign]
+        path = life_path_number(fresh.birth_date)
+        portrait = {
+            "sign": sign,
+            "emoji": SIGN_EMOJI[sign],
+            "element": element,
+            "quality": quality,
+            "path": path,
+            "archetype": LIFE_PATH_ARCHETYPES[path],
+            "matrix": matrix_highlights(fresh.birth_date),
+        }
     return templates.TemplateResponse(
         request,
         "app.html",
@@ -292,6 +315,7 @@ async def app_page(request: Request, user: CurrentWebUser) -> HTMLResponse | Red
             "free_limit": settings.free_readings_per_day,
             "plans": plans,
             "spreads": spreads,
+            "portrait": portrait,
         },
     )
 
