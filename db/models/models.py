@@ -36,6 +36,10 @@ class User(Base):
     bonus_readings: Mapped[int] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    # Реактивационные письма: когда последний раз слали и сколько всего (антиспам-каппинг)
+    reactivation_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reactivation_count: Mapped[int] = mapped_column(default=0, server_default="0")
+
     readings: Mapped[list["Reading"]] = relationship(back_populates="user")
 
 

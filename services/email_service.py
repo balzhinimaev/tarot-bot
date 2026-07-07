@@ -14,6 +14,85 @@ from core.logging import get_logger
 
 logger = get_logger(__name__)
 
+# --- Реактивационное письмо (крон пн/пт возвращает «спящих») ---
+_REACTIVATION_LINK = (
+    "https://arcanabot.ru/register?utm_source=email&utm_medium=email&utm_campaign=reactivation"
+)
+REACTIVATION_SUBJECT = "Ваш расклад ждёт продолжения"
+REACTIVATION_TEXT = (
+    "Здравствуйте!\n\n"
+    "Недавно вы заглядывали в Arcana и раскладывали карты. Иногда самый важный\n"
+    "ответ приходит не с первого расклада, а когда возвращаешься с новым вопросом —\n"
+    "тем, что по-настоящему не даёт покоя.\n\n"
+    "Карты уже перетасованы. Новый расклад — бесплатно, каждый день:\n"
+    f"{_REACTIVATION_LINK}\n\n"
+    "Задайте вопрос своими словами и получите живое, личное толкование за 30 секунд.\n\n"
+    "— Arcana, расклады таро · arcanabot.ru\n\n"
+    "Вы получили это письмо, потому что регистрировались на arcanabot.ru.\n"
+    "Не хотите писем — просто ответьте на это письмо словом «стоп».\n"
+)
+REACTIVATION_HTML = (
+    """\
+<!doctype html>
+<html lang="ru">
+<body style="margin:0;padding:0;background-color:#0e0b18;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+         style="background-color:#0e0b18;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="460" cellpadding="0" cellspacing="0"
+             style="max-width:460px;width:100%;background-color:#1b1533;border:1px solid #2e2750;border-radius:18px;">
+        <tr><td style="padding:36px 34px 30px;text-align:center;">
+
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;color:#f0ecf8;padding-bottom:4px;">
+            &#10022; Arcana<span style="color:#c9a35c;">.</span>
+          </div>
+          <div style="font-family:Arial,sans-serif;font-size:13px;color:#aaa0c8;padding-bottom:26px;">
+            расклады таро
+          </div>
+
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.35;color:#f0ecf8;padding-bottom:18px;">
+            Карты кое-что<br>не договорили
+          </div>
+
+          <div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.65;color:#c8c0e0;padding-bottom:14px;">
+            Недавно вы заглядывали в&nbsp;Arcana и&nbsp;раскладывали карты. Иногда самый важный
+            ответ приходит не&nbsp;с&nbsp;первого расклада&nbsp;&mdash; а&nbsp;когда возвращаешься
+            с&nbsp;новым вопросом, тем, что по-настоящему не&nbsp;даёт покоя.
+          </div>
+
+          <div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.65;color:#e8d29a;padding-bottom:26px;">
+            Карты уже перетасованы. Новый расклад&nbsp;&mdash; бесплатно, каждый день.
+          </div>
+
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 24px;">
+            <tr><td align="center" bgcolor="#c9a35c" style="border-radius:999px;">
+              <a href="{link}" style="display:inline-block;padding:15px 40px;font-family:Arial,sans-serif;font-size:16px;font-weight:bold;color:#1a1326;text-decoration:none;border-radius:999px;">
+                &#10022; Получить расклад &rarr;
+              </a>
+            </td></tr>
+          </table>
+
+          <div style="font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#aaa0c8;padding-bottom:22px;">
+            Задайте вопрос своими словами&nbsp;&mdash; и&nbsp;получите живое, личное
+            толкование за&nbsp;30&nbsp;секунд.
+          </div>
+
+          <div style="border-top:1px solid #2e2750;padding-top:18px;font-family:Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#7d739c;">
+            Arcana&nbsp;&mdash; инструмент саморефлексии, 18+<br>
+            <a href="https://arcanabot.ru" style="color:#c9a35c;text-decoration:none;">arcanabot.ru</a><br><br>
+            Вы получили это письмо, потому что регистрировались на&nbsp;arcanabot.ru.<br>
+            Не&nbsp;хотите писем&nbsp;&mdash; просто ответьте на&nbsp;него словом &laquo;стоп&raquo;.
+          </div>
+
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
+"""
+).replace("{link}", _REACTIVATION_LINK)
+
 
 class EmailError(Exception):
     """Не удалось отправить письмо."""
@@ -21,6 +100,7 @@ class EmailError(Exception):
 
 class EmailSender(Protocol):
     async def send_code(self, email: str, code: str) -> None: ...
+    async def send_reactivation(self, email: str) -> None: ...
 
 
 class ConsoleEmailSender:
@@ -28,6 +108,9 @@ class ConsoleEmailSender:
 
     async def send_code(self, email: str, code: str) -> None:
         logger.info("email_console", email=email, code=code)
+
+    async def send_reactivation(self, email: str) -> None:
+        logger.info("email_console_reactivation", email=email)
 
 
 class SmtpEmailSender:
@@ -113,19 +196,41 @@ class SmtpEmailSender:
                     smtp.login(self.user, self.password)
                 smtp.send_message(message)
 
-    async def send_code(self, email: str, code: str) -> None:
+    def _build(self, to: str, subject: str, text: str, html: str) -> EmailMessage:
         message = EmailMessage()
-        message["Subject"] = self.SUBJECT_TEMPLATE.format(code=code)
+        message["Subject"] = subject
         message["From"] = f"Arcana <{self.sender}>"
-        message["To"] = email
-        message.set_content(self.BODY_TEMPLATE.format(code=code))
-        message.add_alternative(self.HTML_TEMPLATE.format(code=code), subtype="html")
+        message["To"] = to
+        message["Reply-To"] = self.sender
+        message.set_content(text)
+        message.add_alternative(html, subtype="html")
+        return message
+
+    async def _send(self, message: EmailMessage, email: str, event: str) -> None:
         try:
             await asyncio.to_thread(self._send_sync, message)
         except (smtplib.SMTPException, OSError) as e:
-            logger.warning("email_send_failed", email=email, error=type(e).__name__)
+            logger.warning("email_send_failed", email=email, kind=event, error=type(e).__name__)
             raise EmailError(str(e)) from e
-        logger.info("email_sent", email=email)
+        logger.info(event, email=email)
+
+    async def send_code(self, email: str, code: str) -> None:
+        message = self._build(
+            email,
+            self.SUBJECT_TEMPLATE.format(code=code),
+            self.BODY_TEMPLATE.format(code=code),
+            self.HTML_TEMPLATE.format(code=code),
+        )
+        await self._send(message, email, "email_sent")
+
+    async def send_reactivation(self, email: str) -> None:
+        message = self._build(
+            email,
+            REACTIVATION_SUBJECT,
+            REACTIVATION_TEXT,
+            REACTIVATION_HTML,
+        )
+        await self._send(message, email, "email_reactivation_sent")
 
 
 def build_email_sender(settings: Settings) -> EmailSender:

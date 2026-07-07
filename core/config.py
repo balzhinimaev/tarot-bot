@@ -96,6 +96,20 @@ class Settings(BaseSettings):
     demo_login_email: str = ""
     demo_login_code: str = ""
 
+    # Реактивационная рассылка (крон пн/пт). Кого возвращаем и как часто.
+    # Не трогаем тех, кто зарегистрировался только что (дать шанс самому вернуться)
+    reactivation_min_age_days: int = 2
+    # «Спящий» = не делал раскладов за столько дней
+    reactivation_inactive_days: int = 7
+    # Не слать одному человеку чаще, чем раз в столько дней (пн+пт → максимум 1/нед)
+    reactivation_cooldown_days: int = 6
+    # Совсем перестать писать после стольких писем (уважение к неответившим)
+    reactivation_max_sends: int = 4
+    # Потолок писем за один запуск — предохранитель от массовой отправки
+    reactivation_batch_cap: int = 300
+    # Всегда пропускаемые адреса (через запятую); плюс встроенно @arcanabot.ru
+    reactivation_suppress_emails: str = ""
+
     # Платежи на сайте: stub (заглушка для dev) | yookassa
     web_payment_provider: str = "stub"
     yookassa_shop_id: str = ""
