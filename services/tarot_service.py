@@ -79,6 +79,8 @@ class Spread:
     premium: bool
     prompt_hint: str
     synthesis_hint: str = ""
+    # Тематическая группа для витрины кабинета (пусто — без группы)
+    category: str = ""
 
 
 @dataclass(frozen=True)
@@ -130,10 +132,19 @@ def _load_lore() -> dict[str, CardLore]:
     return {card_id: CardLore(**entry) for card_id, entry in data.items()}
 
 
+# Тематические расклады с фиксированной сферой (остальные — эвристика по вопросу)
+_SPREAD_DOMAINS = {
+    "love": "love",
+    "career_money": "career",
+    "self_discovery": "spirituality",
+}
+
+
 def detect_domain(spread: Spread, question: str | None) -> str:
-    """Сфера вопроса: расклад про любовь → love, иначе эвристика по тексту вопроса."""
-    if spread.id == "love":
-        return "love"
+    """Сфера вопроса: тематический расклад задаёт её сам, иначе эвристика по тексту вопроса."""
+    fixed = _SPREAD_DOMAINS.get(spread.id)
+    if fixed:
+        return fixed
     if question:
         lowered = question.lower()
         for domain, pattern in _DOMAIN_STEMS:

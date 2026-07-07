@@ -103,13 +103,16 @@ def test_landing_renders_and_records_visit():
     assert event.utm_source == "vk"
 
 
-def test_landing_funnels_to_bot():
-    """Лендинг продаёт бота: Telegram упомянут, CTA — /go, регистрации по SMS нет."""
+def test_landing_funnels_to_web_app():
+    """Лендинг продаёт веб-версию: CTA — /go (трекер → /register), Telegram не рекламируем."""
     client, _ = make_client()
     text = client.get("/", headers=HUMAN_UA).text
-    assert "Telegram" in text
+    assert "Telegram" not in text  # трафик ведём только на веб
     assert 'href="/go"' in text
-    assert 'href="/register"' not in text  # CTA не ведёт на веб-регистрацию
+    assert 'href="/register"' in text  # «Войти» в шапке
+    # Прайс виден на витрине (требование прозрачности для ЮKassa)
+    assert "₽" in text
+    assert "ЮKassa" in text
     # Требование Директа для темы гаданий: никаких гарантий результата
     assert "гарант" not in text.lower() or "не гарантией" in text.lower()
     assert "18+" in text
@@ -125,7 +128,8 @@ def test_landing_renders_card_meanings_from_lore():
     assert "/static/cards/thumbs/major_00.jpg" in text
 
 
-def test_landing_has_no_metrika_without_id():
+def test_landing_has_no_metrika_without_id(monkeypatch):
+    monkeypatch.setattr(app_settings, "yandex_metrika_id", "")
     client, _ = make_client()
     text = client.get("/", headers=HUMAN_UA).text
     assert "mc.yandex.ru" not in text
@@ -156,20 +160,22 @@ def test_landing_skips_bot_visits():
     assert fake.added == []
 
 
-def test_go_records_click_and_redirects(monkeypatch):
-    monkeypatch.setattr(app_settings, "bot_username", "testbot")
+def test_go_records_click_and_redirects_to_register():
+    """CTA-клик пишется в воронку и уводит на веб-регистрацию с сохранением UTM."""
     client, fake = make_client()
     response = client.get("/go?utm_source=vk", headers=HUMAN_UA)
     assert response.status_code == 302
-    assert response.headers["location"] == "https://t.me/testbot?start=lp-vk"
+    assert response.headers["location"] == "/register?utm_source=vk"
     assert len(fake.added) == 1
     assert (fake.added[0].event, fake.added[0].payload) == ("click", "lp-vk")
 
 
-def test_go_without_username_is_503(monkeypatch):
-    monkeypatch.setattr(app_settings, "bot_username", "")
-    client, _ = make_client()
-    assert client.get("/go", headers=HUMAN_UA).status_code == 503
+def test_go_without_utm_redirects_to_register():
+    client, fake = make_client()
+    response = client.get("/go", headers=HUMAN_UA)
+    assert response.status_code == 302
+    assert response.headers["location"] == "/register"
+    assert len(fake.added) == 1
 
 
 def test_policy_page():
@@ -177,3 +183,48 @@ def test_policy_page():
     response = client.get("/policy")
     assert response.status_code == 200
     assert "развлекательных целях" in response.text
+
+
+# ---------- SEO: справочник карт, sitemap, robots ----------
+
+
+def test_cards_index_lists_all_cards():
+    client, _ = make_client()
+    r = client.get("/cards")
+    assert r.status_code == 200
+    assert "Значения карт Таро" in r.text
+    assert r.text.count('href="/cards/') >= 78
+    for suit in ("Старшие арканы", "Кубки", "Жезлы", "Мечи", "Пентакли"):
+        assert suit in r.text
+    assert 'rel="canonical"' in r.text
+
+
+def test_card_page_renders_lore():
+    client, _ = make_client()
+    r = client.get("/cards/major_18")
+    assert r.status_code == 200
+    assert "Луна" in r.text
+    assert "Прямое положение" in r.text
+    assert "Перевёрнутое положение" in r.text
+    for section in ("Любовь и отношения", "Работа и карьера", "Совет карты"):
+        assert section in r.text
+    assert 'href="/go"' in r.text  # CTA в воронку
+    assert 'rel="canonical"' in r.text
+    assert "BreadcrumbList" in r.text
+
+
+def test_card_page_404_for_unknown():
+    client, _ = make_client()
+    assert client.get("/cards/queen_of_nowhere").status_code == 404
+
+
+def test_sitemap_and_robots():
+    client, _ = make_client()
+    sm = client.get("/sitemap.xml")
+    assert sm.status_code == 200
+    assert sm.text.count("<loc>") >= 80
+    assert "/cards/major_00" in sm.text
+    rb = client.get("/robots.txt")
+    assert rb.status_code == 200
+    assert "Disallow: /app" in rb.text
+    assert "Sitemap:" in rb.text

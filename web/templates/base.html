@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Arcana — расклад Таро на ваш вопрос за 30 секунд{% endblock %}</title>
-  <meta name="description" content="{% block description %}Персональный расклад Таро в Telegram: карта дня, любовь, ответ на свой вопрос. Живое толкование по 78 картам — бесплатно, без регистрации и номера телефона. 18+{% endblock %}">
+  <meta name="description" content="{% block description %}Персональный расклад Таро онлайн: карта дня, любовь, ответ на свой вопрос. Живое толкование по 78 картам — прямо в браузере, первый расклад бесплатно. 18+{% endblock %}">
   <meta property="og:title" content="Arcana — расклад Таро на ваш вопрос за 30 секунд">
-  <meta property="og:description" content="Карта дня, любовь, свой вопрос. Живое толкование в Telegram — бесплатно. 18+">
+  <meta property="og:description" content="Карта дня, любовь, свой вопрос. Живое толкование онлайн — бесплатно. 18+">
   <meta property="og:type" content="website">
   {% block og_image %}<meta property="og:image" content="{{ base_url }}static/cover.jpg">{% endblock %}
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔮</text></svg>">
-  <link rel="preconnect" href="https://t.me">
+  {% block head_extra %}{% endblock %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
@@ -26,13 +26,16 @@
   <!-- Подтверждение домена для Яндекс 360 (почта noreply@arcanabot.ru) -->
   <meta name="yandex-verification" content="82c4875d162aaa2e">
   {% if metrika_id %}
-  <!-- Яндекс Метрика: счётчик + цели cta_click / teaser_done -->
+  <!-- Яндекс Метрика: счётчик + вебвизор + цели cta_click / card_pick / teaser_submit / teaser_done -->
   <script>
     (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-    m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],
-    k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
-    (window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
-    ym({{ metrika_id }}, "init", { clickmap:true, trackLinks:true, accurateTrackBounce:true });
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window,document,"script","https://mc.yandex.ru/metrika/tag.js?id={{ metrika_id }}","ym");
+    ym({{ metrika_id }}, "init", { ssr:true, webvisor:true, clickmap:true,
+      referrer: document.referrer, url: location.href,
+      accurateTrackBounce:true, trackLinks:true });
   </script>
   <noscript><div><img src="https://mc.yandex.ru/watch/{{ metrika_id }}" style="position:absolute;left:-9999px;" alt=""></div></noscript>
   {% endif %}
@@ -186,7 +189,9 @@
         и взглядом на ситуацию под новым углом — не предсказанием, не консультацией
         и не гарантией какого-либо результата.</p>
       <p style="margin-top:10px;">
-        <a href="/policy">Политика конфиденциальности и условия</a>
+        <a href="/cards">Значения карт Таро</a>
+        · <a href="/matrix">Матрица судьбы онлайн</a>
+        · <a href="/policy">Политика конфиденциальности и условия</a>
         {% if support_contact %} · Поддержка: {{ support_contact }}{% endif %}
       </p>
     </footer>

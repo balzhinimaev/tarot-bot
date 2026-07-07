@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block nav_action %}<a class="nav-link" href="{{ go_url }}" data-goal="cta_click">Открыть бота</a>{% endblock %}
+{% block nav_action %}<a class="nav-link" href="/register">Войти</a>{% endblock %}
 
 {% block body %}
 <div class="wrap">
@@ -10,24 +10,24 @@
     <div class="stars" aria-hidden="true">
       <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
     </div>
-    <div class="hero-badge">🔮 ИИ‑таролог в Telegram · 78 карт Райдера—Уэйта</div>
+    <div class="hero-badge">🔮 Онлайн ИИ‑таролог · 78 карт Райдера—Уэйта</div>
     <h1>Расклад Таро на ваш вопрос —<br><span class="grad">за 30 секунд</span></h1>
     <p class="hero-sub">Задайте вопрос своими словами — получите карты и живое персональное
-      толкование, которое учитывает именно вашу ситуацию. Прямо в Telegram,
-      без регистрации, номера телефона и ожидания.</p>
+      толкование, которое учитывает именно вашу ситуацию. Прямо в браузере,
+      без установки приложений и номера телефона.</p>
     <div class="hero-cta">
-      <a class="btn btn-primary pulse" href="{{ go_url }}" data-goal="cta_click">✨ Получить бесплатный расклад</a>
+      <a class="btn btn-primary pulse btn-hero" href="{{ go_url }}" data-goal="cta_click">✨ Получить бесплатный расклад <span class="arw">→</span></a>
       <a class="btn btn-ghost" href="#teaser">Сначала карта по дате рождения ↓</a>
     </div>
-    <p class="note hero-trust">🎁 {{ free_per_day }} бесплатных расклада каждый день · 🔒 вопросы видите только вы · 18+</p>
+    <p class="note hero-trust">🔒 Без карты и пароля · вход по коду на почту · первый расклад за 30 секунд · 18+</p>
   </header>
 
   <!-- Полоса фактов -->
   <div class="stat-strip reveal">
     <div><b>78</b><span>карт классической колоды</span></div>
-    <div><b>7</b><span>видов раскладов</span></div>
+    <div><b>13</b><span>видов раскладов</span></div>
     <div><b>~30 сек</b><span>до готового толкования</span></div>
-    <div><b>{{ free_per_day }}</b><span>бесплатных расклада в день</span></div>
+    <div><b>0 ₽</b><span>за первый расклад</span></div>
   </div>
 
   <!-- ИНТЕРАКТИВНАЯ КОЛОДА: вытяните карту прямо на странице -->
@@ -84,7 +84,7 @@
     <h2>Как это работает</h2>
     <p class="section-sub">Три шага — и карты уже говорят о вашей ситуации.</p>
     <div class="steps">
-      <div class="step"><span class="step-n">1</span><div><b>Откройте бота в Telegram</b><p class="note">Одно нажатие — без анкет, паролей и номера телефона.</p></div></div>
+      <div class="step"><span class="step-n">1</span><div><b>Войдите по почте</b><p class="note">Пришлём код для входа — без паролей, анкет и номера телефона. Одна минута.</p></div></div>
       <div class="step"><span class="step-n">2</span><div><b>Выберите расклад и задайте вопрос</b><p class="note">Своими словами, как рассказали бы близкому человеку. Или просто вытяните карту дня.</p></div></div>
       <div class="step"><span class="step-n">3</span><div><b>Получите карты и живое толкование</b><p class="note">Фотографии выпавших карт и связный разбор именно вашей ситуации — за полминуты.</p></div></div>
     </div>
@@ -131,12 +131,12 @@
     </div>
   </section>
 
-  <!-- ЧТО УМЕЕТ БОТ -->
+  <!-- ЧТО УМЕЕТ СЕРВИС -->
   <section class="reveal">
     <h2>Это не «гороскоп на день»</h2>
     <p class="section-sub">Толкование строится по классической школе Таро и связывает карты с вашим вопросом — каждый расклад звучит по‑своему.</p>
     <div class="grid grid-3">
-      <div class="card"><div class="ico">🃏</div><h3>7 видов раскладов</h3><p class="note">От карты дня и «Да/Нет» до глубокого Кельтского креста из 10 карт.</p></div>
+      <div class="card"><div class="ico">🃏</div><h3>13 видов раскладов</h3><p class="note">От карты дня и «Да/Нет» до Кельтского креста и годового «Колеса года».</p></div>
       <div class="card"><div class="ico">♒️</div><h3>Учитывает вас</h3><p class="note">Знак зодиака, число жизненного пути и ваши прошлые расклады — толкование становится личным.</p></div>
       <div class="card"><div class="ico">💬</div><h3>Можно уточнить</h3><p class="note">После расклада задайте уточняющий вопрос — ответ придёт по тем же картам.</p></div>
       <div class="card"><div class="ico">🖼</div><h3>Настоящая колода</h3><p class="note">78 карт классической колоды Райдера—Уэйта с фотографиями в каждом раскладе.</p></div>
@@ -155,6 +155,10 @@
       <div class="card"><div class="ico">🕰</div><h3>Прошлое · Настоящее · Будущее</h3><p class="note">Откуда пришла ситуация и какую тенденцию показывают карты.</p></div>
       <div class="card"><div class="ico">🌅</div><h3>Карта дня</h3><p class="note">Утренний ритуал на минуту: энергия дня и совет.</p></div>
       <div class="card"><div class="ico">💬</div><h3>Свой вопрос</h3><p class="note">Любая тема — карты ответят именно на вашу формулировку.</p></div>
+      <div class="card"><div class="ico">🔀</div><h3>Выбор из двух путей</h3><p class="note">Сравните два варианта: цена и выигрыш каждого пути.</p></div>
+      <div class="card"><div class="ico">💼</div><h3>Карьера и деньги</h3><p class="note">Что мешает росту, где ваш ресурс и возможность рядом.</p></div>
+      <div class="card"><div class="ico">📅</div><h3>Неделя вперёд</h3><p class="note">Семь карт — по одной на каждый день: ритм и пики недели.</p></div>
+      <div class="card"><div class="ico">🎡</div><h3>Колесо года</h3><p class="note">Годовой премиум-расклад: 12 месяцев и карта итога.</p></div>
     </div>
   </section>
 
@@ -162,23 +166,31 @@
   <section class="reveal">
     <h2>О чём говорят люди</h2>
     <div class="grid grid-3">
-      <div class="card review"><div class="stars-row">★★★★★</div><p>«Спросила про отношения — расклад описал ситуацию так, будто бот знал нас обоих. Помог увидеть то, что я избегала признавать.»</p><p class="who"><span class="ava" style="background:#4b3a8a;">А</span>Алина, 28</p></div>
+      <div class="card review"><div class="stars-row">★★★★★</div><p>«Спросила про отношения — расклад описал ситуацию так, будто карты знали нас обоих. Помог увидеть то, что я избегала признавать.»</p><p class="who"><span class="ava" style="background:#4b3a8a;">А</span>Алина, 28</p></div>
       <div class="card review"><div class="stars-row">★★★★★</div><p>«Каждое утро тяну карту дня за кофе. Простой ритуал, который реально помогает настроиться и замедлиться.»</p><p class="who"><span class="ava" style="background:#7a5a2b;">М</span>Мария, 34</p></div>
       <div class="card review"><div class="stars-row">★★★★☆</div><p>«Скептик по жизни, но толкования не шаблонные: карты связываются между собой и с моим вопросом. Читается как разбор от живого таролога.»</p><p class="who"><span class="ava" style="background:#2b5a52;">Д</span>Дмитрий, 31</p></div>
     </div>
     <p class="center" style="margin-top:26px;"><a class="btn btn-ghost" href="{{ go_url }}" data-goal="cta_click">Попробовать самому — бесплатно</a></p>
   </section>
 
-  <!-- БЕСПЛАТНО -->
+  <!-- БЕСПЛАТНО + ЦЕНЫ -->
   <section class="reveal">
     <h2>Сколько это стоит</h2>
-    <div class="free-banner">🎁 <b>{{ free_per_day }} расклада каждый день — бесплатно.</b> Навсегда, без карт и подписок на старте.</div>
-    <p class="note center" style="max-width:560px;margin:0 auto;">Если карты станут вашим ежедневным ритуалом — внутри бота есть подписка с безлимитом
-      и глубоким Кельтским крестом. Но начать и пользоваться можно полностью бесплатно.</p>
+    <div class="free-banner">🎁 <b>Бесплатный расклад каждый день.</b> Без карты и подписок на старте — только почта.</div>
+    {% if plans %}
+    <div class="price-row">
+      {% for p in plans %}
+      <div class="price-item"><b>{{ p.price_rub }} ₽</b><span>{{ p.title }}</span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <p class="note center" style="max-width:560px;margin:14px auto 0;">Если карты станут вашим ежедневным ритуалом — в кабинете есть подписка с безлимитом
+      и глубоким Кельтским крестом. Оплата банковской картой или ЮMoney (через ЮKassa).
+      Но начать и пользоваться можно полностью бесплатно.</p>
   </section>
 
   {% if card_meanings %}
-  <!-- ЗНАЧЕНИЯ КАРТ (контент из базы знаний бота) -->
+  <!-- ЗНАЧЕНИЯ КАРТ (контент из базы знаний сервиса) -->
   <section class="reveal">
     <h2>Что означают карты</h2>
     <p class="section-sub">Короткие значения из нашей базы знаний — по классической школе Райдера—Уэйта. В раскладе карта всегда читается глубже: в связке с вопросом и соседними картами.</p>
@@ -190,7 +202,10 @@
       </details>
       {% endfor %}
     </div>
-    <p class="center" style="margin-top:22px;"><a class="btn btn-ghost" href="{{ go_url }}" data-goal="cta_click">Узнать, какая карта выпадет вам</a></p>
+    <p class="center" style="margin-top:22px;">
+      <a class="btn btn-ghost" href="/cards">Справочник всех 78 карт →</a>
+      <a class="btn btn-primary" style="margin-left:8px;" href="{{ go_url }}" data-goal="cta_click">Узнать, какая карта выпадет вам</a>
+    </p>
   </section>
   {% endif %}
 
@@ -198,12 +213,13 @@
   <section class="reveal">
     <h2>Частые вопросы</h2>
     <div class="faq">
-      <details><summary>Это правда бесплатно?</summary><p class="note">Да: {{ free_per_day }} расклада каждый день — бесплатно, без привязки карты и номера телефона. Платная подписка нужна только для безлимита и премиум‑расклада «Кельтский крест».</p></details>
+      <details><summary>Это правда бесплатно?</summary><p class="note">Да: каждый день можно бесплатно сделать расклад, без привязки карты и номера телефона. Платная подписка нужна только для безлимита и премиум‑раскладов — «Кельтский крест» и «Колесо года».</p></details>
       <details><summary>Кто толкует карты?</summary><p class="note">Искусственный интеллект, обученный на классической школе Таро Райдера—Уэйта: символика карт, их сочетания, позиции в раскладе. Честно: это не «живая гадалка», зато он доступен мгновенно, в любое время и не устаёт.</p></details>
       <details><summary>Толкования шаблонные?</summary><p class="note">Нет. Каждое толкование строится под ваш вопрос: карты связываются между собой и с формулировкой вопроса, учитываются знак зодиака и прошлые расклады. Два одинаковых расклада прозвучат по‑разному.</p></details>
       <details><summary>Кто увидит мои вопросы?</summary><p class="note">Только вы. Вопросы не публикуются и используются только для построения вашего толкования. Подробности — в политике конфиденциальности.</p></details>
       <details><summary>Таро предсказывает будущее?</summary><p class="note">Мы честны: Таро — это инструмент саморефлексии и способ посмотреть на ситуацию под новым углом, а не гарантированное предсказание. Решения всегда остаются за вами. Сервис развлекательный, 18+.</p></details>
-      <details><summary>Что нужно для начала?</summary><p class="note">Только Telegram. Нажмите кнопку — бот откроется, и первый расклад можно сделать сразу же.</p></details>
+      <details><summary>Что нужно для начала?</summary><p class="note">Только адрес почты. Пришлём код для входа — пароль придумывать не нужно. Первый расклад можно сделать через минуту, бесплатно.</p></details>
+      <details><summary>Как оплатить подписку и вернуть деньги?</summary><p class="note">Оплата проходит через ЮKassa: банковская карта или кошелёк ЮMoney. Если что-то пошло не так с оплатой — напишите в поддержку{% if support_contact %} {{ support_contact }}{% endif %}, разберёмся и вернём деньги за неиспользованный период.</p></details>
     </div>
   </section>
 
@@ -211,15 +227,15 @@
   <section class="reveal center final-cta">
     <h2>Ваш вопрос уже созрел — карты готовы</h2>
     <p class="section-sub">Первый расклад займёт меньше минуты. Это бесплатно.</p>
-    <a class="btn btn-primary pulse" href="{{ go_url }}" data-goal="cta_click">✨ Открыть бота и получить расклад</a>
-    <p class="note" style="margin-top:14px;">Откроется Telegram{% if bot_username %} · @{{ bot_username }}{% endif %}</p>
+    <a class="btn btn-primary pulse btn-hero" href="{{ go_url }}" data-goal="cta_click">✨ Получить расклад бесплатно <span class="arw">→</span></a>
+    <p class="note" style="margin-top:14px;">Вход по почте · пароль не нужен · 18+</p>
   </section>
 
 </div>
 
 <!-- Плавающая кнопка на мобильных -->
 <div class="sticky-cta">
-  <a class="btn btn-primary btn-block" href="{{ go_url }}" data-goal="cta_click">✨ Бесплатный расклад в Telegram</a>
+  <a class="btn btn-primary btn-block" href="{{ go_url }}" data-goal="cta_click">✨ Получить бесплатный расклад <span class="arw">→</span></a>
 </div>
 {% endblock %}
 
@@ -257,6 +273,15 @@
   .hero-sub { color: var(--muted); font-size: clamp(16px, 2.2vw, 19px); max-width: 640px; margin: 20px auto 28px; }
   .hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
   .hero-trust { margin-top: 20px; }
+
+  /* Главный CTA: крупнее прочих кнопок — задаёт визуальную иерархию действия */
+  .btn-hero { font-size: 19px; padding: 19px 50px; }
+  .btn-hero .arw { display: inline-block; transition: transform .2s ease; }
+  .btn-primary:hover .arw { transform: translateX(5px); }
+  @media (max-width: 640px) {
+    .btn-hero { font-size: 18px; padding: 17px 30px; }
+    .hero-cta .btn, .final-cta .btn-hero { width: 100%; }
+  }
 
   /* Интерактивная колода: 5 рубашек веером, клик — 3D-переворот */
   .deck-zone { text-align: center; padding: 20px 0 6px; }
@@ -318,7 +343,7 @@
     .card3d { transform: var(--tr); opacity: 1; }
   }
 
-  /* Пример расклада: Telegram-чат */
+  /* Пример расклада: чат с ИИ-тарологом */
   .chat { max-width: 620px; margin: 0 auto; display: grid; gap: 12px; }
   .chat-msg { border-radius: 18px; padding: 16px 18px; font-size: 15.5px; line-height: 1.65; }
   .chat-msg p + p { margin-top: 10px; }
@@ -370,6 +395,13 @@
   .step-n { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent-soft); display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: Georgia, serif; }
 
   .free-banner { text-align: center; background: var(--bg-card); border: 1px dashed var(--accent); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; color: var(--accent-soft); font-size: 17px; }
+  .price-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+    max-width: 720px; margin: 0 auto; text-align: center;
+  }
+  .price-item { padding: 14px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
+  .price-item b { display: block; font-size: 22px; color: var(--accent-soft); font-family: Georgia, serif; }
+  .price-item span { font-size: 12.5px; color: var(--muted); }
 
   /* Полоса фактов */
   .stat-strip {
@@ -501,8 +533,8 @@
       const data = await res.json();
       box.hidden = false; box.classList.add('show');
       const botCta = '<div class="tr-cta"><a class="btn btn-primary btn-block" href="' + GO_URL +
-        '" data-goal="cta_click">✨ Полный расклад на свой вопрос — в Telegram</a>' +
-        '<p class="note center" style="margin-top:8px;">Бесплатно · без номера телефона</p></div>';
+        '" data-goal="cta_click">✨ Полный расклад на свой вопрос — онлайн</a>' +
+        '<p class="note center" style="margin-top:8px;">Бесплатно · вход по почте за минуту</p></div>';
       if (data.status === 'ok') {
         window.goal && window.goal('teaser_done');
         const orient = data.reversed ? ' (перевёрнутая)' : '';
@@ -528,13 +560,13 @@
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "Это правда бесплатно?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Да: {{ free_per_day }} расклада каждый день — бесплатно, без привязки карты и номера телефона. Платная подписка нужна только для безлимита и премиум-расклада «Кельтский крест»."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Да: каждый день можно бесплатно сделать расклад, без привязки карты и номера телефона. Платная подписка нужна только для безлимита и премиум-раскладов — «Кельтский крест» и «Колесо года»."}},
     {"@type": "Question", "name": "Кто толкует карты?",
      "acceptedAnswer": {"@type": "Answer", "text": "Искусственный интеллект, обученный на классической школе Таро Райдера—Уэйта: символика карт, их сочетания, позиции в раскладе."}},
     {"@type": "Question", "name": "Таро предсказывает будущее?",
      "acceptedAnswer": {"@type": "Answer", "text": "Таро — инструмент саморефлексии и способ посмотреть на ситуацию под новым углом, а не гарантированное предсказание. Сервис развлекательный, 18+."}},
     {"@type": "Question", "name": "Что нужно для начала?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Только Telegram. Нажмите кнопку — бот откроется, и первый расклад можно сделать сразу же."}}
+     "acceptedAnswer": {"@type": "Answer", "text": "Только адрес почты: пришлём код для входа, пароль не нужен. Первый расклад можно сделать через минуту, бесплатно."}}
   ]
 }
 </script>

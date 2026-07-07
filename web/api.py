@@ -24,10 +24,12 @@ from db.repositories import (
     SubscriptionRepository,
     UserRepository,
 )
+from db.repositories.landing import LandingRepository
 from services.access_service import AccessService, AccessStatus
 from services.email_service import EmailError
 from services.html_sanitizer import sanitize_telegram_html
 from services.limit_service import seconds_until_midnight
+from services.matrix_service import ARCANA, calc_matrix, calc_pair_arcana, year_arcana
 from services.payment_web_service import WebBilling
 from services.reading_service import (
     MAX_QUESTION_LENGTH,
@@ -211,6 +213,25 @@ async def verify(request: Request, body: VerifyBody) -> JSONResponse:
     return response
 
 
+class EventBody(BaseModel):
+    event: str
+
+
+# События кабинета, которые пишем в воронку (landing_events.event — String(8))
+_APP_EVENTS = {"paywall"}
+
+
+@router.post("/event")
+async def track_event(request: Request, body: EventBody) -> JSONResponse:
+    """Событие продуктовой воронки из кабинета (например, просмотр тарифов)."""
+    await _require_user_id(request)
+    if body.event not in _APP_EVENTS:
+        raise HTTPException(status_code=400, detail="Неизвестное событие")
+    async with request.app.state.session_factory() as session:
+        await LandingRepository(session).add_event(event=body.event, payload="app")
+    return JSONResponse({"status": "ok"})
+
+
 @router.post("/auth/logout")
 async def logout(request: Request) -> JSONResponse:
     await _auth(request).destroy_session(request.cookies.get(SESSION_COOKIE))
@@ -265,7 +286,7 @@ def _balances(status: AccessStatus, settings: Settings) -> dict:
         "has_subscription": status.has_subscription,
         "subscription_until": subscription_until,
         "free_remaining": status.free_remaining,
-        "free_limit": settings.free_readings_per_day,
+        "free_limit": settings.web_free_readings_per_day,
         "paid": status.paid_readings,
         "bonus": status.bonus_readings,
     }
@@ -366,6 +387,170 @@ class ProfileBody(BaseModel):
     display_name: str | None = None
     birth_date: str | None = None
     tone: str | None = None
+
+
+def _parse_ru_date(raw: str, field: str = "Дата") -> date:
+    try:
+        parsed = datetime.strptime(raw.strip(), "%d.%m.%Y").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"{field} — в формате ДД.ММ.ГГГГ") from None
+    if parsed.year < MIN_BIRTH_YEAR or parsed > date.today():
+        raise HTTPException(status_code=400, detail=f"{field}: проверьте значение")
+    return parsed
+
+
+class MatrixBody(BaseModel):
+    birth_date: str
+
+
+_MATRIX_FIELDS = ("card_id", "name", "archetype", "general", "love", "money", "shadow", "advice")
+
+
+def _matrix_positions(birth: date) -> list[dict]:
+    return [
+        {
+            "key": p.key,
+            "title": p.title,
+            "hint": p.hint,
+            "num": p.num,
+            **{k: v for k, v in (ARCANA.get(p.num) or {}).items() if k in _MATRIX_FIELDS},
+        }
+        for p in calc_matrix(birth)
+    ]
+
+
+def _year_block(request: Request, birth: date) -> dict:
+    now_year = datetime.now(request.app.state.tz).year
+    num = year_arcana(birth, now_year)
+    info = ARCANA.get(num) or {}
+    return {
+        "year": now_year,
+        "num": num,
+        **{k: info.get(k, "") for k in _MATRIX_FIELDS},
+    }
+
+
+@router.post("/matrix")
+async def matrix(request: Request, body: MatrixBody) -> JSONResponse:
+    """Матрица судьбы: позиции-арканы + расшифровки из лора старших арканов."""
+    await _require_user_id(request)
+    birth = _parse_ru_date(body.birth_date, "Дата рождения")
+    return JSONResponse(
+        {
+            "status": "ok",
+            "positions": _matrix_positions(birth),
+            "year": _year_block(request, birth),
+        }
+    )
+
+
+# Публичный тизер матрицы (SEO-страница /matrix): раскрываем только ядро,
+# личный аркан и предназначение — остальные позиции отдаём числами без текстов.
+_MATRIX_PUBLIC_OPEN = {"e", "a", "mission"}
+
+
+@router.post("/matrix/public")
+async def matrix_public(request: Request, body: MatrixBody) -> JSONResponse:
+    redis = request.app.state.redis
+    ip = get_client_ip(request)
+    ip_key = f"matrix:ip:{ip}:{_today_str(request)}"
+    used = await redis.get(ip_key)
+    if used is not None and int(used) >= 30:
+        raise HTTPException(status_code=429, detail="Слишком много расчётов — попробуйте завтра")
+    birth = _parse_ru_date(body.birth_date, "Дата рождения")
+    positions = []
+    for p in _matrix_positions(birth):
+        if p["key"] in _MATRIX_PUBLIC_OPEN:
+            positions.append(p)
+        else:
+            positions.append(
+                {
+                    "key": p["key"],
+                    "title": p["title"],
+                    "hint": p["hint"],
+                    "num": p["num"],
+                    "name": p.get("name", ""),
+                    "locked": True,
+                }
+            )
+    count = await redis.incr(ip_key)
+    if count == 1:
+        await redis.expire(ip_key, seconds_until_midnight(datetime.now(request.app.state.tz)))
+    return JSONResponse({"status": "ok", "positions": positions})
+
+
+@router.post("/matrix/interpret")
+async def matrix_interpret(request: Request, body: MatrixBody) -> JSONResponse:
+    """Полная ИИ-расшифровка матрицы. Списывается как обычный расклад."""
+    user_id = await _require_user_id(request)
+    birth = _parse_ru_date(body.birth_date, "Дата рождения")
+    async with request.app.state.session_factory() as session:
+        user = await _load_user(session, user_id)
+        access = _access(request, session)
+        status = await access.get_status(user)
+        if not status.can_read:
+            raise HTTPException(
+                status_code=402,
+                detail="Бесплатные расклады на сегодня закончились — загляните в «Тарифы»",
+            )
+        source = await access.consume(user)
+        tone = user.tone or "warm"
+        await session.commit()
+
+    positions = _matrix_positions(birth)
+    year = _year_block(request, birth)
+    lines = [
+        f"- {p['title']} ({p['hint']}): аркан {p['num']} «{p.get('name', '')}» — "
+        f"{p.get('archetype', '')}. {p.get('general', '')}"
+        for p in positions
+    ]
+    context = (
+        "Составь целостную расшифровку «Матрицы судьбы» по дате рождения "
+        f"{birth.strftime('%d.%m.%Y')}. Позиции матрицы и их арканы:\n"
+        + "\n".join(lines)
+        + f"\nАркан личного {year['year']} года: {year['num']} «{year.get('name', '')}».\n"
+        "Структура ответа: 1) ядро личности; 2) таланты и сильные стороны; "
+        "3) кармические уроки и род; 4) предназначение (духовное, материальное, общее); "
+        f"5) энергия {year['year']} года; 6) три практических рекомендации. "
+        "Свяжи позиции между собой в единый портрет, обращайся к человеку на «вы», "
+        "без обещаний конкретных событий, без медицинских и финансовых советов. "
+        "Начни сразу с сути — без пересказа запроса и вступлений вроде «вы просили»."
+    )
+    try:
+        result = await request.app.state.openai_service.interpret(context, tone)
+    except Exception:  # noqa: BLE001 — возвращаем списание и мягкую ошибку
+        async with request.app.state.session_factory() as session:
+            user = await _load_user(session, user_id)
+            await _access(request, session).refund(user, source)
+            await session.commit()
+        logger.warning("matrix_interpret_failed", user_id=user_id)
+        raise HTTPException(
+            status_code=503, detail="Карты сейчас молчат — попробуйте позже, расклад не списан"
+        ) from None
+
+    return JSONResponse(
+        {"status": "ok", "text": sanitize_telegram_html(result.text), "source": source}
+    )
+
+
+class CompatBody(BaseModel):
+    birth_date_1: str
+    birth_date_2: str
+
+
+@router.post("/compatibility")
+async def compatibility(request: Request, body: CompatBody) -> JSONResponse:
+    """Совместимость пары: арканы партнёров и общий аркан отношений."""
+    await _require_user_id(request)
+    b1 = _parse_ru_date(body.birth_date_1, "Дата первого партнёра")
+    b2 = _parse_ru_date(body.birth_date_2, "Дата второго партнёра")
+    nums = calc_pair_arcana(b1, b2)
+    fields = ("card_id", "name", "archetype", "general", "love", "shadow", "advice")
+    out = {}
+    for key, num in nums.items():
+        info = ARCANA.get(num) or {}
+        out[key] = {"num": num, **{k: info.get(k, "") for k in fields}}
+    return JSONResponse({"status": "ok", **out})
 
 
 @router.post("/profile")

@@ -56,8 +56,16 @@ class AuthService:
         if count > cap:
             raise RateLimited(key)
 
+    def _is_demo(self, email: str) -> bool:
+        s = self.settings
+        if not (s.demo_login_email and s.demo_login_code):
+            return False
+        return email == s.demo_login_email.lower()
+
     async def request_code(self, email: str, ip: str) -> None:
         """Генерирует и отправляет код. Бросает RateLimited / EmailError."""
+        if self._is_demo(email):
+            return  # демо-аккаунт: письмо не шлём, код фиксированный
         await self._bump_limit(f"emailreq:ip:{ip}", self.settings.email_per_ip_hourly)
         await self._bump_limit(f"emailreq:email:{email}", self.settings.email_per_address_hourly)
         code = _generate_code(self.settings.email_code_length)
@@ -65,6 +73,8 @@ class AuthService:
         await self.email_sender.send_code(email, code)
 
     async def verify_code(self, email: str, code: str) -> bool:
+        if self._is_demo(email):
+            return secrets.compare_digest(self.settings.demo_login_code, code.strip())
         stored = await self.redis.get(f"emailcode:{email}")
         if stored is None:
             return False

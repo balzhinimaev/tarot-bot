@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Матрица судьбы онлайн — рассчитать по дате рождения бесплатно | Arcana{% endblock %}
+{% block description %}Бесплатный расчёт матрицы судьбы по дате рождения: октаграмма из 22 арканов Таро, личный аркан, ядро личности и предназначение с расшифровкой. Без регистрации.{% endblock %}
+
+{% block head_extra %}
+<link rel="canonical" href="{{ base_url }}matrix">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Что такое матрица судьбы?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Матрица судьбы — популярный эзотерический метод самопознания: по дате рождения рассчитывается октаграмма из 22 старших арканов Таро, где каждая позиция описывает характер, таланты, кармические уроки и предназначение."}},
+    {"@type": "Question", "name": "Как рассчитывается матрица судьбы?",
+     "acceptedAnswer": {"@type": "Answer", "text": "День, месяц и год рождения сводятся к числам от 1 до 22 — каждому соответствует старший аркан Таро. Из их сумм строятся позиции матрицы: личный аркан, ядро, родовые линии и линии предназначения."}},
+    {"@type": "Question", "name": "Это бесплатно?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Да, базовый расчёт на этой странице бесплатный и не требует регистрации. Полная матрица из 12 позиций с расшифровками доступна бесплатно после входа по почте."}}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block body %}
+<div class="wrap">
+  <nav class="crumbs note"><a href="/">Главная</a> · Матрица судьбы</nav>
+
+  <header class="mx-hero">
+    <h1>Матрица судьбы онлайн</h1>
+    <p class="section-sub" style="margin-bottom:6px;">Введите дату рождения — получите октаграмму из 22 арканов Таро:
+      личный аркан, ядро личности и предназначение. Бесплатно и без регистрации.</p>
+  </header>
+
+  <div class="card" style="max-width:560px;margin:0 auto;">
+    <label class="lbl" for="mx-birth">Дата рождения</label>
+    <div style="display:flex;gap:10px;">
+      <input id="mx-birth" class="field" placeholder="ДД.ММ.ГГГГ" inputmode="numeric" style="flex:1;">
+      <button id="mx-calc" class="btn btn-primary" type="button">Рассчитать</button>
+    </div>
+    <p id="mx-error" class="note" style="color:#e07b7b;margin-top:8px;" hidden></p>
+  </div>
+
+  <div id="mx-result" hidden>
+    <div class="card" style="max-width:560px;margin:14px auto;text-align:center;">
+      <svg id="mx-svg" viewBox="0 0 340 340" width="320" height="320" style="max-width:100%;height:auto;"></svg>
+      <p class="note">Числа на схеме — старшие арканы Таро</p>
+    </div>
+    <div id="mx-blocks" style="max-width:560px;margin:0 auto;display:grid;gap:10px;"></div>
+    <div class="locked-cta card" style="max-width:560px;margin:12px auto;text-align:center;">
+      <p style="font-size:16px;"><b>🔒 Ещё 9 позиций закрыто:</b> таланты, кармический аркан, род,
+        родовые линии, тень и аркан вашего года.</p>
+      <p class="note" style="margin:8px 0 14px;">Полная матрица с расшифровками — бесплатно после входа по почте.
+        Плюс {{ free_per_day }} расклада Таро в день в подарок.</p>
+      <a class="btn btn-primary pulse" href="{{ go_url }}" data-goal="cta_click">✨ Открыть полную матрицу</a>
+    </div>
+  </div>
+
+  <section class="mx-seo">
+    <h2>Что такое матрица судьбы</h2>
+    <p>Матрица судьбы — метод самопознания на стыке нумерологии и Таро. Дата рождения
+      раскладывается на числа от 1 до 22, каждому из которых соответствует старший аркан
+      классической колоды. Позиции октаграммы описывают характер и точку старта, врождённые
+      таланты, кармический опыт, задачи рода и линии предназначения — духовную и материальную.</p>
+    <h2>Как читать свою матрицу</h2>
+    <p>Начните с ядра — это зона комфорта и суть личности. Затем посмотрите личный аркан:
+      как вы действуете и с чего начинаете. Предназначение показывает главный вектор жизни.
+      Помните: матрица — инструмент саморефлексии и повод честно поговорить с собой,
+      а не приговор и не предсказание. Сервис развлекательный, 18+.</p>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .crumbs { padding: 4px 0 14px; }
+  .crumbs a { color: var(--muted); }
+  .mx-hero { text-align: center; padding: 10px 0 20px; }
+  .mx-hero h1 { font-size: clamp(34px, 5.4vw, 54px); }
+  .locked-cta { border-color: var(--accent); }
+  .mx-seo { max-width: 640px; margin: 0 auto; padding-bottom: 60px; }
+  .mx-seo h2 { text-align: left; font-size: 24px; margin: 26px 0 8px; }
+  .mx-seo p { color: var(--muted); font-size: 15px; }
+  details.card summary::-webkit-details-marker { display: none; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const MX_LAYOUT = {
+    b: [170, 38], g: [263, 77], c: [302, 170], h: [263, 263],
+    d: [170, 302], i: [77, 263], a: [38, 170], f: [77, 77], e: [170, 170],
+  };
+  function mxDraw(positions) {
+    const byKey = Object.fromEntries(positions.map(p => [p.key, p]));
+    const pts = ['b', 'g', 'c', 'h', 'd', 'i', 'a', 'f'];
+    let svg = '';
+    for (let k = 0; k < pts.length; k++) {
+      const [x1, y1] = MX_LAYOUT[pts[k]], [x2, y2] = MX_LAYOUT[pts[(k + 3) % 8]];
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(201,163,92,.35)" stroke-width="1"/>`;
+    }
+    for (let k = 0; k < pts.length; k++) {
+      const [x1, y1] = MX_LAYOUT[pts[k]], [x2, y2] = MX_LAYOUT[pts[(k + 1) % 8]];
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(155,109,255,.30)" stroke-width="1"/>`;
+    }
+    for (const key of Object.keys(MX_LAYOUT)) {
+      const p = byKey[key];
+      if (!p) continue;
+      const [x, y] = MX_LAYOUT[key];
+      const main = ['a', 'b', 'c', 'd', 'e'].includes(key);
+      const r = key === 'e' ? 26 : main ? 22 : 17;
+      svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${key === 'e' ? 'rgba(201,163,92,.25)' : 'rgba(27,21,51,.92)'}"
+        stroke="${main ? 'var(--accent)' : 'rgba(174,160,220,.4)'}" stroke-width="${main ? 2 : 1}"/>`;
+      svg += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${main ? 19 : 14}" font-weight="700"
+        fill="${main ? '#e8d29a' : '#aaa0c8'}" font-family="Georgia,serif">${p.num}</text>`;
+    }
+    document.getElementById('mx-svg').innerHTML = svg;
+  }
+  document.getElementById('mx-calc').addEventListener('click', async () => {
+    const err = document.getElementById('mx-error');
+    err.hidden = true;
+    const res = await fetch('/api/matrix/public', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ birth_date: document.getElementById('mx-birth').value }),
+    });
+    let data = {}; try { data = await res.json(); } catch (e) {}
+    if (!res.ok) { err.textContent = data.detail || 'Не получилось рассчитать'; err.hidden = false; return; }
+    mxDraw(data.positions);
+    const open = data.positions.filter(p => !p.locked);
+    const locked = data.positions.filter(p => p.locked);
+    document.getElementById('mx-blocks').innerHTML = open.map(p => `
+      <details class="card" style="padding:14px 18px;" open>
+        <summary style="cursor:pointer;display:flex;gap:12px;align-items:center;list-style:none;">
+          ${p.card_id ? `<img src="/static/cards/thumbs/${p.card_id}.jpg" alt="${p.name}" width="44" height="76" style="width:44px;height:auto;border-radius:6px;border:1px solid var(--border);flex:none;">` : ''}
+          <span style="flex:1;"><b>${p.title}</b> — ${p.num}. ${p.name || ''}
+            <i style="display:block;color:var(--muted);font-size:12.5px;font-style:normal;">${p.hint || ''}</i></span>
+        </summary>
+        <div class="note" style="margin-top:10px;font-size:14px;line-height:1.6;">
+          ${p.archetype ? `<p style="color:var(--accent-soft);">✦ ${p.archetype}</p>` : ''}
+          ${p.general ? `<p style="margin-top:6px;">${p.general}</p>` : ''}
+          ${p.advice ? `<p style="margin-top:6px;"><b>Совет:</b> ${p.advice}</p>` : ''}
+        </div>
+      </details>`).join('') +
+      locked.map(p => `
+      <div class="card" style="padding:12px 18px;opacity:.55;display:flex;gap:12px;align-items:center;">
+        <span style="font-size:20px;">🔒</span>
+        <span style="flex:1;"><b>${p.title}</b> — аркан ${p.num}
+          <i style="display:block;color:var(--muted);font-size:12.5px;font-style:normal;">${p.hint || ''}</i></span>
+      </div>`).join('');
+    document.getElementById('mx-result').hidden = false;
+    window.goal && window.goal('teaser_done');
+  });
+</script>
+{% endblock %}

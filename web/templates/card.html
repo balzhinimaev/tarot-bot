@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}{{ card.name }} — значение карты Таро: прямое и перевёрнутое | Arcana{% endblock %}
+{% block description %}Значение карты {{ card.name }} в Таро: общее, в любви, карьере и деньгах, прямое и перевёрнутое положение, совет карты. {{ card.archetype }}.{% endblock %}
+
+{% block head_extra %}
+<link rel="canonical" href="{{ base_url }}cards/{{ card.id }}">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Arcana", "item": "{{ base_url }}"},
+    {"@type": "ListItem", "position": 2, "name": "Значения карт Таро", "item": "{{ base_url }}cards"},
+    {"@type": "ListItem", "position": 3, "name": "{{ card.name }}", "item": "{{ base_url }}cards/{{ card.id }}"}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block body %}
+<div class="wrap">
+  <nav class="crumbs note"><a href="/">Главная</a> · <a href="/cards">Значения карт</a> · {{ card.name }}</nav>
+
+  <article class="card-article">
+    <header class="card-hero">
+      <img class="card-img" src="/static/cards/{{ card.id }}.jpg" alt="Карта Таро {{ card.name }}" width="300" height="527" loading="eager">
+      <div>
+        <p class="note" style="text-transform:uppercase;letter-spacing:2px;">{{ card.suit }}</p>
+        <h1>{{ card.name }}</h1>
+        <p class="archetype serif">{{ card.archetype }}</p>
+        <div class="chips">
+          {% if card.element %}<span class="chip">Стихия: {{ card.element }}</span>{% endif %}
+          {% if card.astrology %}<span class="chip">{{ card.astrology }}</span>{% endif %}
+        </div>
+        <a class="btn btn-primary" style="margin-top:18px;" href="/go" data-goal="cta_click">Спросить карты о своём →</a>
+        <p class="note" style="margin-top:8px;">Бесплатный расклад с этой колодой · онлайн · 18+</p>
+      </div>
+    </header>
+
+    {% for d in card.domains %}
+    <section class="meaning-block">
+      <h2>{{ d.title }}</h2>
+      <h3>Прямое положение</h3>
+      <p>{{ d.upright }}</p>
+      <h3>Перевёрнутое положение</h3>
+      <p>{{ d.reversed }}</p>
+    </section>
+    {% endfor %}
+
+    {% if card.advice %}
+    <section class="meaning-block advice">
+      <h2>Совет карты</h2>
+      <p>{{ card.advice }}</p>
+    </section>
+    {% endif %}
+
+    {% if card.shadow %}
+    <section class="meaning-block">
+      <h2>Теневая сторона</h2>
+      <p>{{ card.shadow }}</p>
+    </section>
+    {% endif %}
+
+    {% if card.imagery %}
+    <section class="meaning-block">
+      <h2>Что изображено на карте</h2>
+      <p>{{ card.imagery }}</p>
+    </section>
+    {% endif %}
+
+    {% if card.numerology %}
+    <p class="note">Нумерология: {{ card.numerology }}</p>
+    {% endif %}
+
+    <div class="card-cta center">
+      <h2>Как {{ card.name }} читается именно в вашей ситуации?</h2>
+      <p class="section-sub">В раскладе значение карты меняется от вопроса, позиции и соседних карт.
+        Задайте свой вопрос — получите живое толкование за 30 секунд.</p>
+      <a class="btn btn-primary pulse" href="/go" data-goal="cta_click">✨ Получить бесплатный расклад</a>
+    </div>
+
+    <nav class="card-nav">
+      {% if prev_card %}<a href="/cards/{{ prev_card.id }}">← {{ prev_card.name }}</a>{% else %}<span></span>{% endif %}
+      <a href="/cards">Все 78 карт</a>
+      {% if next_card %}<a href="/cards/{{ next_card.id }}">{{ next_card.name }} →</a>{% else %}<span></span>{% endif %}
+    </nav>
+  </article>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .crumbs { padding: 4px 0 18px; }
+  .crumbs a { color: var(--muted); }
+  .card-hero { display: flex; gap: 30px; align-items: flex-start; flex-wrap: wrap; padding-bottom: 10px; }
+  .card-hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; }
+  .card-img { width: 220px; max-width: 42vw; height: auto; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow); flex: none; }
+  .archetype { color: var(--accent-soft); font-size: 20px; margin: 6px 0 12px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 12.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; }
+  .meaning-block { padding: 22px 0 4px; }
+  .meaning-block h2 { text-align: left; font-size: 26px; margin-bottom: 10px; }
+  .meaning-block h3 { font-size: 16px; color: var(--accent-soft); margin: 14px 0 6px; }
+  .meaning-block p { color: var(--text); font-size: 15.5px; }
+  .advice { border: 1px dashed var(--accent); border-radius: var(--radius); padding: 18px 22px; margin-top: 16px; }
+  .advice h2 { margin-top: 0; }
+  .card-cta { padding: 40px 0 10px; }
+  .card-nav { display: flex; justify-content: space-between; gap: 12px; padding: 30px 0 50px; font-size: 14.5px; flex-wrap: wrap; }
+</style>
+{% endblock %}

@@ -45,6 +45,9 @@ class Settings(BaseSettings):
 
     # Лимиты и логика
     free_readings_per_day: int = 3
+    # Сайт: холодному трафику даём 1 бесплатный расклад/день — стена ловит юзера
+    # на пике интереса в конце первой сессии (тизер на лендинге — проба до входа).
+    web_free_readings_per_day: int = 1
     timezone: str = "Europe/Moscow"
     throttle_interval: float = 0.7
 
@@ -59,6 +62,7 @@ class Settings(BaseSettings):
     # По умолчанию совпадает с webhook_base_url (тот же домен).
     site_base_url: str = ""
     # Цены тарифов на сайте, в рублях (placeholder — поправьте под реальные)
+    price_single_rub: int = 49  # tripwire: 1 расклад, входной микро-платёж
     price_sub_week_rub: int = 199
     price_sub_month_rub: int = 499
     price_pack_5_rub: int = 149
@@ -87,6 +91,10 @@ class Settings(BaseSettings):
     email_per_ip_hourly: int = 20
     # Время жизни веб-сессии, дней
     session_ttl_days: int = 30
+    # Демо-вход (модерация ЮKassa и т.п.): почта входит фиксированным кодом,
+    # письмо не отправляется. Пустые значения — демо-вход выключен.
+    demo_login_email: str = ""
+    demo_login_code: str = ""
 
     # Платежи на сайте: stub (заглушка для dev) | yookassa
     web_payment_provider: str = "stub"

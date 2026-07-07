@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Значения всех 78 карт Таро — справочник с толкованиями | Arcana{% endblock %}
+{% block description %}Полный справочник значений карт Таро Райдера—Уэйта: {{ total }} карт с толкованием в любви, карьере и деньгах, прямое и перевёрнутое положение.{% endblock %}
+
+{% block head_extra %}
+<link rel="canonical" href="{{ base_url }}cards">
+{% endblock %}
+
+{% block body %}
+<div class="wrap">
+  <nav class="crumbs note"><a href="/">Главная</a> · Значения карт</nav>
+
+  <header class="idx-hero">
+    <h1>Значения карт Таро</h1>
+    <p class="section-sub" style="margin-bottom:12px;">Все {{ total }} карт колоды Райдера—Уэйта: архетип, значение в любви,
+      карьере и деньгах, прямое и перевёрнутое положение. Из базы знаний нашего ИИ‑таролога.</p>
+    <p class="center"><a class="btn btn-primary" href="/go" data-goal="cta_click">✨ Бесплатный расклад на свой вопрос</a></p>
+  </header>
+
+  {% for suit, cards in groups.items() %}
+  <section class="suit-block">
+    <h2>{{ suit }}</h2>
+    <div class="cards-grid">
+      {% for c in cards %}
+      <a class="card-link" href="/cards/{{ c.id }}">
+        <img src="/static/cards/thumbs/{{ c.id }}.jpg" alt="{{ c.name }}" width="300" height="517" loading="lazy">
+        <span><b>{{ c.name }}</b><i>{{ c.archetype }}</i></span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <div class="center" style="padding:30px 0 60px;">
+    <h2>Карта — только половина ответа</h2>
+    <p class="section-sub">В раскладе значение зависит от вашего вопроса и соседних карт.
+      Спросите о своём — толкование придёт за 30 секунд.</p>
+    <a class="btn btn-primary pulse" href="/go" data-goal="cta_click">Задать вопрос картам</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .crumbs { padding: 4px 0 14px; }
+  .crumbs a { color: var(--muted); }
+  .idx-hero { text-align: center; padding: 12px 0 8px; }
+  .idx-hero h1 { font-size: clamp(34px, 5.4vw, 54px); }
+  .suit-block { padding: 26px 0 6px; }
+  .suit-block h2 { text-align: left; font-size: 26px; margin-bottom: 16px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .card-link {
+    display: flex; gap: 10px; align-items: center; text-decoration: none;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px;
+    transition: border-color .2s;
+  }
+  .card-link:hover { border-color: var(--accent); }
+  .card-link img { width: 34px; height: auto; border-radius: 4px; border: 1px solid var(--border); flex: none; }
+  .card-link b { display: block; color: var(--text); font-size: 13.5px; line-height: 1.25; }
+  .card-link i { color: var(--muted); font-size: 11px; font-style: normal; display: block; margin-top: 2px;
+                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+</style>
+{% endblock %}

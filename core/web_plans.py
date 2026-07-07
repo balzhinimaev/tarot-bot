@@ -21,6 +21,7 @@ class WebPlan:
 
 def build_web_plans(settings: Settings) -> dict[str, WebPlan]:
     plans = [
+        WebPlan("single", "1 расклад", settings.price_single_rub, paid_readings=1),
         WebPlan("sub_week", "Подписка на неделю", settings.price_sub_week_rub, subscription_days=7),
         WebPlan(
             "sub_month", "Подписка на месяц", settings.price_sub_month_rub, subscription_days=30

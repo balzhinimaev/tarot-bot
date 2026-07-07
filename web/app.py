@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from aiogram import Bot, Dispatcher
 from aiogram.types import Update
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -104,6 +104,69 @@ def _load_landing_meanings() -> list[dict[str, str]]:
 
 LANDING_CARD_MEANINGS = _load_landing_meanings()
 
+_SUIT_TITLES = {
+    "major": "Старшие арканы",
+    "cups": "Кубки",
+    "wands": "Жезлы",
+    "swords": "Мечи",
+    "pentacles": "Пентакли",
+}
+
+_DOMAIN_TITLES = {
+    "general": "Общее значение",
+    "love": "Любовь и отношения",
+    "career": "Работа и карьера",
+    "money": "Деньги",
+    "spirituality": "Духовный смысл",
+}
+
+
+def _load_card_pages() -> tuple[dict[str, dict], list[str]]:
+    """SEO-справочник: полный лор всех 78 карт для страниц /cards/<id>.
+
+    Возвращает (id → данные карты, порядок id как в колоде). Без файлов
+    лора раздел просто отключается (роуты отдадут 404).
+    """
+    import json
+
+    lore_path = _WEB_DIR.parent / "tarot" / "card_lore.json"
+    cards_path = _WEB_DIR.parent / "tarot" / "cards.json"
+    try:
+        lore = json.loads(lore_path.read_text(encoding="utf-8"))
+        cards = json.loads(cards_path.read_text(encoding="utf-8"))["cards"]
+        pages: dict[str, dict] = {}
+        order: list[str] = []
+        for c in cards:
+            cid = c["id"]
+            if cid not in lore:
+                continue
+            entry = lore[cid]
+            domains = [
+                {"key": key, "title": title, **entry["domains"][key]}
+                for key, title in _DOMAIN_TITLES.items()
+                if key in entry.get("domains", {})
+            ]
+            pages[cid] = {
+                "id": cid,
+                "name": c["name_ru"],
+                "suit": _SUIT_TITLES.get(cid.split("_")[0], "Карты"),
+                "archetype": entry.get("archetype", ""),
+                "element": entry.get("element", ""),
+                "astrology": entry.get("astrology", ""),
+                "numerology": entry.get("numerology", ""),
+                "advice": entry.get("advice_angle", ""),
+                "shadow": entry.get("shadow", ""),
+                "imagery": entry.get("imagery", ""),
+                "domains": domains,
+            }
+            order.append(cid)
+        return pages, order
+    except Exception:  # noqa: BLE001 — SEO-раздел не критичнее приложения
+        return {}, []
+
+
+CARD_PAGES, CARD_ORDER = _load_card_pages()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -131,7 +194,7 @@ async def lifespan(app: FastAPI):
     # Единый дневной лимит с ботом: счётчики по users.id в общем Redis
     app.state.limits = LimitService(
         redis,
-        free_per_day=settings.free_readings_per_day,
+        free_per_day=settings.web_free_readings_per_day,
         timezone=settings.timezone,
     )
 
@@ -231,7 +294,7 @@ async def landing(request: Request, session: SessionDep) -> HTMLResponse:
     utm = _utm_from_request(request)
     payload = build_start_payload(utm)
     await _record_event(session, request, "visit", payload, utm)
-    # Все CTA ведут в Telegram через /go (запись клика + deep-link), UTM сохраняются
+    # Все CTA ведут в веб-кабинет через /go (запись клика), UTM сохраняются
     go_url = f"/go?{request.url.query}" if request.url.query else "/go"
     return templates.TemplateResponse(
         request,
@@ -239,26 +302,120 @@ async def landing(request: Request, session: SessionDep) -> HTMLResponse:
         {
             "go_url": go_url,
             "base_url": str(request.base_url),
-            "free_per_day": settings.free_readings_per_day,
+            "free_per_day": settings.web_free_readings_per_day,
             "bot_username": settings.bot_username,
             "support_contact": settings.support_contact,
             "metrika_id": settings.yandex_metrika_id,
             "card_meanings": LANDING_CARD_MEANINGS,
+            "plans": list(build_web_plans(settings).values()),
         },
     )
 
 
 @app.get("/go")
-async def go_to_bot(request: Request, session: SessionDep) -> RedirectResponse:
-    """Фиксирует клик по CTA и уводит в Telegram с deep-link источником."""
-    if not settings.bot_username:
-        raise HTTPException(status_code=503, detail="BOT_USERNAME is not configured")
+async def go_to_web_app(request: Request, session: SessionDep) -> RedirectResponse:
+    """Фиксирует клик по CTA и уводит в веб-кабинет (вход по почте).
+
+    Трафик ведём на веб-версию, не в Telegram: бот живёт сам по себе.
+    UTM доезжают до /register и при верификации кода становятся source
+    юзера (`web-<lp-payload>`) — воронка в админке продолжает работать.
+    """
     utm = _utm_from_request(request)
     payload = build_start_payload(utm)
     await _record_event(session, request, "click", payload, utm)
-    return RedirectResponse(
-        f"https://t.me/{settings.bot_username}?start={payload}", status_code=302
+    target = f"/register?{request.url.query}" if request.url.query else "/register"
+    return RedirectResponse(target, status_code=302)
+
+
+@app.get("/cards", response_class=HTMLResponse)
+async def cards_index(request: Request) -> HTMLResponse:
+    """SEO-справочник: значения всех 78 карт, сгруппированные по мастям."""
+    if not CARD_PAGES:
+        raise HTTPException(status_code=404)
+    groups: dict[str, list[dict]] = {}
+    for cid in CARD_ORDER:
+        card = CARD_PAGES[cid]
+        groups.setdefault(card["suit"], []).append(card)
+    return templates.TemplateResponse(
+        request,
+        "cards_index.html",
+        {
+            "groups": groups,
+            "total": len(CARD_ORDER),
+            "base_url": str(request.base_url),
+            "support_contact": settings.support_contact,
+            "metrika_id": settings.yandex_metrika_id,
+        },
     )
+
+
+@app.get("/cards/{card_id}", response_class=HTMLResponse)
+async def card_page(request: Request, card_id: str) -> HTMLResponse:
+    """Страница значения одной карты — уникальный контент из базы знаний."""
+    card = CARD_PAGES.get(card_id)
+    if card is None:
+        raise HTTPException(status_code=404)
+    idx = CARD_ORDER.index(card_id)
+    prev_card = CARD_PAGES[CARD_ORDER[idx - 1]] if idx > 0 else None
+    next_card = CARD_PAGES[CARD_ORDER[idx + 1]] if idx < len(CARD_ORDER) - 1 else None
+    return templates.TemplateResponse(
+        request,
+        "card.html",
+        {
+            "card": card,
+            "prev_card": prev_card,
+            "next_card": next_card,
+            "base_url": str(request.base_url),
+            "support_contact": settings.support_contact,
+            "metrika_id": settings.yandex_metrika_id,
+        },
+    )
+
+
+@app.get("/matrix", response_class=HTMLResponse)
+async def matrix_page(request: Request, session: SessionDep) -> HTMLResponse:
+    """SEO-страница «Матрица судьбы»: публичный расчёт-тизер → воронка в кабинет."""
+    utm = _utm_from_request(request)
+    payload = build_start_payload(utm)
+    await _record_event(session, request, "visit", payload, utm)
+    go_url = f"/go?{request.url.query}" if request.url.query else "/go"
+    return templates.TemplateResponse(
+        request,
+        "matrix.html",
+        {
+            "go_url": go_url,
+            "base_url": str(request.base_url),
+            "free_per_day": settings.web_free_readings_per_day,
+            "support_contact": settings.support_contact,
+            "metrika_id": settings.yandex_metrika_id,
+        },
+    )
+
+
+@app.get("/sitemap.xml")
+async def sitemap(request: Request) -> Response:
+    base = str(request.base_url).rstrip("/")
+    urls = [f"{base}/", f"{base}/cards", f"{base}/matrix", f"{base}/policy"]
+    urls += [f"{base}/cards/{cid}" for cid in CARD_ORDER]
+    body = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    body += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    body += "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls)
+    body += "</urlset>\n"
+    return Response(content=body, media_type="application/xml")
+
+
+@app.get("/robots.txt")
+async def robots(request: Request) -> Response:
+    base = str(request.base_url).rstrip("/")
+    body = (
+        "User-agent: *\n"
+        "Disallow: /app\n"
+        "Disallow: /register\n"
+        "Disallow: /api/\n"
+        "Disallow: /go\n"
+        f"Sitemap: {base}/sitemap.xml\n"
+    )
+    return Response(content=body, media_type="text/plain")
 
 
 @app.get("/register", response_class=HTMLResponse, response_model=None)
@@ -312,10 +469,12 @@ async def app_page(request: Request, user: CurrentWebUser) -> HTMLResponse | Red
             "tone": fresh.tone,
             "tones": TONE_TITLES,
             "status": status,
-            "free_limit": settings.free_readings_per_day,
+            "free_limit": settings.web_free_readings_per_day,
             "plans": plans,
             "spreads": spreads,
             "portrait": portrait,
+            "metrika_id": settings.yandex_metrika_id,
+            "support_contact": settings.support_contact,
         },
     )
 

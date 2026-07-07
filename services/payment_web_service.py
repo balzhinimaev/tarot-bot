@@ -128,7 +128,8 @@ class WebBilling:
     async def create_checkout(self, user_id: int, plan: WebPlan) -> str:
         """Создаёт платёж у провайдера, пишет pending-запись, возвращает URL оплаты."""
         idempotency_key = f"{user_id}-{plan.id}-{secrets.token_hex(8)}"
-        return_url = f"{self.settings.site_url}/app"
+        # ?paid=1 — маркер возврата с оплаты: кабинет покажет статус и дообновит баланс
+        return_url = f"{self.settings.site_url}/app?paid=1"
         created = await self.provider.create_payment(plan, return_url, idempotency_key)
         await self.payment_repo.create(
             user_id=user_id,
