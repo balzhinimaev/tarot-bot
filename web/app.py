@@ -423,7 +423,14 @@ async def register_page(request: Request, user: CurrentWebUser) -> HTMLResponse 
     """Страница входа/регистрации по почте. Залогиненных уводим в кабинет."""
     if user is not None:
         return RedirectResponse("/app", status_code=302)
-    return templates.TemplateResponse(request, "register.html", {})
+    return templates.TemplateResponse(
+        request,
+        "register.html",
+        {
+            "metrika_id": settings.yandex_metrika_id,
+            "support_contact": settings.support_contact,
+        },
+    )
 
 
 @app.get("/app", response_class=HTMLResponse, response_model=None)

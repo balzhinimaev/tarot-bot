@@ -95,6 +95,8 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String(16))  # pending | success | failed
     # Идемпотентный ключ (telegram_payment_charge_id) — защита от двойного зачисления
     idempotency_key: Mapped[str | None] = mapped_column(String(128), unique=True)
+    # Причина отмены от провайдера (cancellation_details.reason ЮKassa) — диагностика чекаута
+    failure_reason: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     # По умолчанию совпадает с webhook_base_url (тот же домен).
     site_base_url: str = ""
     # Цены тарифов на сайте, в рублях (placeholder — поправьте под реальные)
-    price_single_rub: int = 49  # tripwire: 1 расклад, входной микро-платёж
+    price_single_rub: int = 69  # tripwire: 1 расклад, входной микро-платёж
     price_sub_week_rub: int = 199
     price_sub_month_rub: int = 499
     price_pack_5_rub: int = 149

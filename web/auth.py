@@ -8,7 +8,9 @@
 
 import re
 import secrets
+from datetime import datetime
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, Request
 from redis.asyncio import Redis
@@ -56,6 +58,18 @@ class AuthService:
         if count > cap:
             raise RateLimited(key)
 
+    async def _incr_stat(self, name: str) -> None:
+        """Вечные счётчики воронки входа (total + по дням) — durable в Redis.
+
+        Позволяют сравнить «отправлено кодов» (code_requested) с «входов»
+        (login_success) и видеть недоходы. Читать: redis GET stat:<name>:total.
+        """
+        day = datetime.now(ZoneInfo(self.settings.timezone)).strftime("%Y-%m-%d")
+        await self.redis.incr(f"stat:{name}:total")
+        dkey = f"stat:{name}:{day}"
+        if await self.redis.incr(dkey) == 1:
+            await self.redis.expire(dkey, 120 * 86400)
+
     def _is_demo(self, email: str) -> bool:
         s = self.settings
         if not (s.demo_login_email and s.demo_login_code):
@@ -71,6 +85,7 @@ class AuthService:
         code = _generate_code(self.settings.email_code_length)
         await self.redis.set(f"emailcode:{email}", code, ex=self.settings.email_code_ttl)
         await self.email_sender.send_code(email, code)
+        await self._incr_stat("code_requested")
 
     async def verify_code(self, email: str, code: str) -> bool:
         if self._is_demo(email):
@@ -89,6 +104,7 @@ class AuthService:
         token = secrets.token_urlsafe(32)
         ttl = self.settings.session_ttl_days * 86400
         await self.redis.set(f"usess:{token}", user_id, ex=ttl)
+        await self._incr_stat("login_success")
         return sign_value(token, self.settings.signing_secret)
 
     async def read_session(self, cookie_value: str | None) -> int | None:

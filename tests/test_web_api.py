@@ -54,3 +54,17 @@ def test_verify_normalizes_email_case():
     client.post("/api/auth/request-code", json={"email": "Test@Example.COM"})
     # код сохранён по нормализованному адресу
     assert f"emailcode:{EMAIL}" in redis.data
+
+
+def test_teaser_from_html_strips_tags_and_truncates():
+    from web.api import _teaser_from_html
+
+    # Короткий текст возвращается целиком, без изменений
+    assert _teaser_from_html("<b>Привет</b> мир") == "Привет мир"
+
+    # Длинный HTML: теги вырезаны, длина ограничена, режется по границе предложения
+    long_html = "<blockquote>" + ("Карты говорят о переменах. " * 20) + "</blockquote>"
+    teaser = _teaser_from_html(long_html, limit=100)
+    assert "<" not in teaser
+    assert len(teaser) <= 100
+    assert teaser.endswith(".")  # обрезка по концу предложения

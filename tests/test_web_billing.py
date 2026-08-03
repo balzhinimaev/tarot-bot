@@ -27,6 +27,7 @@ class FakePayment:
     provider: str
     status: str
     idempotency_key: str
+    failure_reason: str | None = None
 
 
 @dataclass
@@ -69,8 +70,12 @@ class FakePaymentRepo:
     async def get_by_charge_id(self, charge_id: str):
         return self.items.get(charge_id)
 
-    async def set_status(self, payment: FakePayment, status: str) -> None:
+    async def set_status(
+        self, payment: FakePayment, status: str, failure_reason: str | None = None
+    ) -> None:
         payment.status = status
+        if failure_reason:
+            payment.failure_reason = failure_reason[:64]
 
 
 def make_billing(user: FakeUser):
@@ -131,10 +136,20 @@ async def test_mark_failed_only_pending():
     await billing.create_checkout(user.id, billing.get_plan("pack_5"))
     pid = next(iter(payments.items))
 
-    assert await billing.mark_failed(pid) is True
+    # первый перевод в failed возвращает платёж (для дожим-письма)
+    assert await billing.mark_failed(pid) is payments.items[pid]
     assert payments.items[pid].status == "failed"
-    assert await billing.mark_failed(pid) is False
-    assert await billing.mark_failed("nope") is False
+    assert await billing.mark_failed(pid) is None
+    assert await billing.mark_failed("nope") is None
+
+
+async def test_mark_failed_stores_provider_reason():
+    user = FakeUser()
+    billing, payments, _ = make_billing(user)
+    await billing.create_checkout(user.id, billing.get_plan("single"))
+    pid = next(iter(payments.items))
+    await billing.mark_failed(pid, reason="expired_on_confirmation")
+    assert payments.items[pid].failure_reason == "expired_on_confirmation"
 
 
 async def test_mark_failed_does_not_touch_success():
@@ -143,5 +158,5 @@ async def test_mark_failed_does_not_touch_success():
     await billing.create_checkout(user.id, billing.get_plan("pack_5"))
     pid = next(iter(payments.items))
     await billing.fulfill(pid)
-    assert await billing.mark_failed(pid) is False
+    assert await billing.mark_failed(pid) is None
     assert payments.items[pid].status == "success"

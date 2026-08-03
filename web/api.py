@@ -6,6 +6,7 @@ ReadingService, репозитории) переиспользуются как 
 пишут в БД, открывают собственную сессию через session_factory.
 """
 
+import re
 from datetime import date, datetime
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -305,11 +306,40 @@ def _card_payload(drawn: list[DrawnCard]) -> list[dict]:
     ]
 
 
-def _reading_payload(reading: Reading, tarot: TarotService, tz) -> dict:
-    """Полное представление сохранённого расклада для истории."""
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+def _teaser_from_html(html: str, limit: int = 240) -> str:
+    """Короткая завлекающая выжимка из полного толкования (для скрытого расклада)."""
+    text = _WS_RE.sub(" ", _TAG_RE.sub("", html or "")).strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    for sep in (". ", "! ", "? "):
+        i = cut.rfind(sep)
+        if i > limit * 0.5:
+            return cut[: i + 1]
+    return cut.rsplit(" ", 1)[0]
+
+
+async def _is_customer(session: AsyncSession, user: User, status: AccessStatus) -> bool:
+    """Клиент = подписка / есть купленные или бонусные расклады / хоть раз платил.
+
+    У клиентов толкования показываются целиком; у «холодных» — тизер под замком.
+    Признак durable: одна покупка открывает и прошлые, и будущие бесплатные расклады.
+    """
+    if status.has_subscription or user.paid_readings > 0 or user.bonus_readings > 0:
+        return True
+    return await PaymentRepository(session).has_any_successful(user.id)
+
+
+def _reading_payload(reading: Reading, tarot: TarotService, tz, unlocked: bool = True) -> dict:
+    """Представление сохранённого расклада. unlocked=False — только тизер под замком."""
     spread = tarot.spreads.get(reading.spread_id)
     drawn = tarot.restore_drawn(reading.cards)
-    return {
+    full = sanitize_telegram_html(reading.interpretation or "")
+    payload = {
         "id": reading.id,
         "spread_id": reading.spread_id,
         "spread_title": spread.title if spread else reading.spread_id,
@@ -317,13 +347,19 @@ def _reading_payload(reading: Reading, tarot: TarotService, tz) -> dict:
         "date": reading.created_at.astimezone(tz).strftime("%d.%m.%Y %H:%M"),
         "question": reading.question,
         "cards": _card_payload(drawn),
-        "interpretation": sanitize_telegram_html(reading.interpretation or ""),
-        "follow_up_available": reading.follow_up_question is None,
-        "follow_up_question": reading.follow_up_question,
-        "follow_up_answer": (
-            sanitize_telegram_html(reading.follow_up_answer) if reading.follow_up_answer else None
-        ),
+        "locked": not unlocked,
     }
+    if unlocked:
+        payload["interpretation"] = full
+        payload["follow_up_available"] = reading.follow_up_question is None
+        payload["follow_up_question"] = reading.follow_up_question
+        payload["follow_up_answer"] = (
+            sanitize_telegram_html(reading.follow_up_answer) if reading.follow_up_answer else None
+        )
+    else:
+        payload["teaser"] = _teaser_from_html(full)
+        payload["follow_up_available"] = False
+    return payload
 
 
 # --- Кабинет: профиль и балансы ----------------------------------------------------
@@ -430,23 +466,48 @@ def _year_block(request: Request, birth: date) -> dict:
     }
 
 
+# Тизер матрицы: открыты ядро, личный аркан и предназначение — остальные позиции
+# отдаём числами без текстов. Публичная страница и не-клиенты кабинета делят набор;
+# кабинет добавляет открытый аркан года (награда за регистрацию), покупка открывает всё.
+_MATRIX_PUBLIC_OPEN = {"e", "a", "mission"}
+
+
+def _lock_position(p: dict) -> dict:
+    """Маскирует позицию матрицы: число и название видны, расшифровки — за оплатой."""
+    return {
+        "key": p["key"],
+        "title": p["title"],
+        "hint": p["hint"],
+        "num": p["num"],
+        "name": p.get("name", ""),
+        "locked": True,
+    }
+
+
 @router.post("/matrix")
 async def matrix(request: Request, body: MatrixBody) -> JSONResponse:
-    """Матрица судьбы: позиции-арканы + расшифровки из лора старших арканов."""
-    await _require_user_id(request)
+    """Матрица судьбы: позиции-арканы + расшифровки из лора старших арканов.
+
+    Не-клиенту открываем ядро/личный аркан/предназначение + аркан года,
+    остальные 9 позиций — под замком (тизер-модель, как у раскладов).
+    """
+    user_id = await _require_user_id(request)
     birth = _parse_ru_date(body.birth_date, "Дата рождения")
+    async with request.app.state.session_factory() as session:
+        user = await _load_user(session, user_id)
+        status = await _access(request, session).get_status(user)
+        unlocked = await _is_customer(session, user, status)
+    positions = _matrix_positions(birth)
+    if not unlocked:
+        positions = [p if p["key"] in _MATRIX_PUBLIC_OPEN else _lock_position(p) for p in positions]
     return JSONResponse(
         {
             "status": "ok",
-            "positions": _matrix_positions(birth),
+            "unlocked": unlocked,
+            "positions": positions,
             "year": _year_block(request, birth),
         }
     )
-
-
-# Публичный тизер матрицы (SEO-страница /matrix): раскрываем только ядро,
-# личный аркан и предназначение — остальные позиции отдаём числами без текстов.
-_MATRIX_PUBLIC_OPEN = {"e", "a", "mission"}
 
 
 @router.post("/matrix/public")
@@ -458,21 +519,10 @@ async def matrix_public(request: Request, body: MatrixBody) -> JSONResponse:
     if used is not None and int(used) >= 30:
         raise HTTPException(status_code=429, detail="Слишком много расчётов — попробуйте завтра")
     birth = _parse_ru_date(body.birth_date, "Дата рождения")
-    positions = []
-    for p in _matrix_positions(birth):
-        if p["key"] in _MATRIX_PUBLIC_OPEN:
-            positions.append(p)
-        else:
-            positions.append(
-                {
-                    "key": p["key"],
-                    "title": p["title"],
-                    "hint": p["hint"],
-                    "num": p["num"],
-                    "name": p.get("name", ""),
-                    "locked": True,
-                }
-            )
+    positions = [
+        p if p["key"] in _MATRIX_PUBLIC_OPEN else _lock_position(p)
+        for p in _matrix_positions(birth)
+    ]
     count = await redis.incr(ip_key)
     if count == 1:
         await redis.expire(ip_key, seconds_until_midnight(datetime.now(request.app.state.tz)))
@@ -481,13 +531,18 @@ async def matrix_public(request: Request, body: MatrixBody) -> JSONResponse:
 
 @router.post("/matrix/interpret")
 async def matrix_interpret(request: Request, body: MatrixBody) -> JSONResponse:
-    """Полная ИИ-расшифровка матрицы. Списывается как обычный расклад."""
+    """Полная расшифровка матрицы. Списывается как обычный расклад."""
     user_id = await _require_user_id(request)
     birth = _parse_ru_date(body.birth_date, "Дата рождения")
     async with request.app.state.session_factory() as session:
         user = await _load_user(session, user_id)
         access = _access(request, session)
         status = await access.get_status(user)
+        if not await _is_customer(session, user, status):
+            raise HTTPException(
+                status_code=402,
+                detail="Полная расшифровка открывается вместе с толкованиями — любой покупкой",
+            )
         if not status.can_read:
             raise HTTPException(
                 status_code=402,
@@ -540,17 +595,34 @@ class CompatBody(BaseModel):
 
 @router.post("/compatibility")
 async def compatibility(request: Request, body: CompatBody) -> JSONResponse:
-    """Совместимость пары: арканы партнёров и общий аркан отношений."""
-    await _require_user_id(request)
+    """Совместимость пары: арканы партнёров и общий аркан отношений.
+
+    Не-клиенту полностью открываем только его аркан; аркан партнёра и аркан пары
+    (самое ценное — «в любви» и «зона роста») показываем числом/картой под замком.
+    """
+    user_id = await _require_user_id(request)
     b1 = _parse_ru_date(body.birth_date_1, "Дата первого партнёра")
     b2 = _parse_ru_date(body.birth_date_2, "Дата второго партнёра")
+    async with request.app.state.session_factory() as session:
+        user = await _load_user(session, user_id)
+        status = await _access(request, session).get_status(user)
+        unlocked = await _is_customer(session, user, status)
     nums = calc_pair_arcana(b1, b2)
     fields = ("card_id", "name", "archetype", "general", "love", "shadow", "advice")
     out = {}
     for key, num in nums.items():
         info = ARCANA.get(num) or {}
-        out[key] = {"num": num, **{k: info.get(k, "") for k in fields}}
-    return JSONResponse({"status": "ok", **out})
+        if unlocked or key == "partner1":
+            out[key] = {"num": num, **{k: info.get(k, "") for k in fields}}
+        else:
+            out[key] = {
+                "num": num,
+                "card_id": info.get("card_id", ""),
+                "name": info.get("name", ""),
+                "archetype": info.get("archetype", ""),
+                "locked": True,
+            }
+    return JSONResponse({"status": "ok", "unlocked": unlocked, **out})
 
 
 @router.post("/profile")
@@ -664,19 +736,26 @@ async def make_reading(request: Request, body: ReadingBody) -> JSONResponse:
                 status_code=503, detail="Карты сейчас молчат, попробуйте позже"
             ) from None
         status = await access.get_status(user)
+        unlocked = await _is_customer(session, user, status)
 
-    return JSONResponse(
-        {
-            "status": "ok",
-            "reading_id": outcome.reading.id,
-            "spread": {"id": spread.id, "title": spread.title, "emoji": spread.emoji},
-            "cards": _card_payload(outcome.drawn),
-            "interpretation": sanitize_telegram_html(outcome.interpretation),
-            "pair_card": pair_card,
-            "follow_up_available": True,
-            "balances": _balances(status, settings),
-        }
-    )
+    full = sanitize_telegram_html(outcome.interpretation)
+    payload = {
+        "status": "ok",
+        "reading_id": outcome.reading.id,
+        "spread": {"id": spread.id, "title": spread.title, "emoji": spread.emoji},
+        "cards": _card_payload(outcome.drawn),
+        "locked": not unlocked,
+        "balances": _balances(status, settings),
+    }
+    if unlocked:
+        payload["interpretation"] = full
+        payload["pair_card"] = pair_card
+        payload["follow_up_available"] = True
+    else:
+        # Тизер под замком: карты и завязку показываем, полное толкование — за оплату
+        payload["teaser"] = _teaser_from_html(full)
+        payload["follow_up_available"] = False
+    return JSONResponse(payload)
 
 
 @router.post("/reading/{reading_id}/follow-up")
@@ -690,6 +769,11 @@ async def reading_follow_up(request: Request, reading_id: int, body: FollowUpBod
 
     async with request.app.state.session_factory() as session:
         user = await _load_user(session, user_id)
+        status = await _access(request, session).get_status(user)
+        if not await _is_customer(session, user, status):
+            raise HTTPException(
+                status_code=402, detail="Уточнение откроется после разблокировки толкования"
+            )
         service = _reading_service(request, session)
         try:
             _, answer = await service.follow_up(user, reading_id, question)
@@ -737,11 +821,15 @@ async def history(request: Request, limit: int = 10) -> JSONResponse:
 async def history_item(request: Request, reading_id: int) -> JSONResponse:
     user_id = await _require_user_id(request)
     async with request.app.state.session_factory() as session:
-        await _load_user(session, user_id)
+        user = await _load_user(session, user_id)
         reading = await ReadingRepository(session).get_for_user(reading_id, user_id)
-    if reading is None:
-        raise HTTPException(status_code=404, detail="Расклад не найден")
-    return JSONResponse(_reading_payload(reading, request.app.state.tarot, request.app.state.tz))
+        if reading is None:
+            raise HTTPException(status_code=404, detail="Расклад не найден")
+        status = await _access(request, session).get_status(user)
+        unlocked = await _is_customer(session, user, status)
+    return JSONResponse(
+        _reading_payload(reading, request.app.state.tarot, request.app.state.tz, unlocked)
+    )
 
 
 # --- Оплата -----------------------------------------------------------------------
@@ -780,6 +868,51 @@ async def pay(request: Request, body: PayBody) -> JSONResponse:
     return JSONResponse({"status": "ok", "confirmation_url": url})
 
 
+@router.get("/pay/pending")
+async def pay_pending(request: Request) -> JSONResponse:
+    """Свежий незавершённый платёж юзера — кабинет предложит «завершить оплату».
+
+    Заодно синхронизирует состояние: если провайдер уже знает исход (оплачен /
+    отменён), доводим запись до success/failed, не дожидаясь вебхука.
+    """
+    user_id = await _require_user_id(request)
+    provider = request.app.state.payment_provider
+    if not hasattr(provider, "get_payment"):  # stub-провайдер — дожим не нужен
+        return JSONResponse({"pending": False})
+    async with request.app.state.session_factory() as session:
+        payment = await PaymentRepository(session).get_latest_pending(
+            user_id, provider=provider.name, max_age_minutes=60
+        )
+        if payment is None or not payment.idempotency_key:
+            return JSONResponse({"pending": False})
+        try:
+            info = await provider.get_payment(payment.idempotency_key)
+        except Exception:  # noqa: BLE001
+            return JSONResponse({"pending": False})
+        status = str(info.get("status"))
+        billing = _billing(request, session)
+        if status == "succeeded":
+            await billing.fulfill(payment.idempotency_key)
+            return JSONResponse({"pending": False, "fulfilled": True})
+        if status == "canceled":
+            reason = (info.get("cancellation_details") or {}).get("reason")
+            await billing.mark_failed(payment.idempotency_key, reason=reason)
+            return JSONResponse({"pending": False})
+        url = (info.get("confirmation") or {}).get("confirmation_url")
+        if status != "pending" or not url:
+            return JSONResponse({"pending": False})
+        plan = billing.get_plan(payment.plan or "")
+        return JSONResponse(
+            {
+                "pending": True,
+                "plan": payment.plan,
+                "title": plan.title if plan else (payment.plan or "тариф"),
+                "amount": int(payment.amount),
+                "confirmation_url": url,
+            }
+        )
+
+
 @router.get("/payments/stub/confirm")
 async def stub_confirm(request: Request, payment_id: str) -> RedirectResponse:
     """Подтверждение dev-оплаты: начисляет покупку и возвращает в кабинет."""
@@ -807,22 +940,59 @@ async def yookassa_webhook(request: Request) -> JSONResponse:
 
     provider = request.app.state.payment_provider
     status = None
-    # Доверяем только статусу, полученному прямым запросом к ЮKassa
-    if hasattr(provider, "get_status"):
+    cancel_reason = None
+    # Доверяем только данным, полученным прямым запросом к ЮKassa
+    if hasattr(provider, "get_payment"):
         try:
-            status = await provider.get_status(payment_id)
+            info = await provider.get_payment(payment_id)
         except Exception:  # noqa: BLE001
             logger.warning("yookassa_status_check_failed", payment_id=payment_id)
             # Не-200 → ЮKassa будет ретраить уведомление до 24 часов
             raise HTTPException(status_code=502, detail="status check failed") from None
+        status = str(info.get("status"))
+        cancel_reason = (info.get("cancellation_details") or {}).get("reason")
 
     async with request.app.state.session_factory() as session:
         billing = _billing(request, session)
         if status is None or status == "succeeded":
             await billing.fulfill(payment_id)
         elif status == "canceled":
-            # Помечаем отменённые, чтобы pending-записи не висели вечно
-            await billing.mark_failed(payment_id)
+            # Помечаем отменённые, чтобы pending-записи не висели вечно;
+            # причину сохраняем — по ней различаем «передумал» и «карта не прошла»
+            payment = await billing.mark_failed(payment_id, reason=cancel_reason)
+            if payment is not None:
+                await _maybe_send_payment_recovery(request, session, payment)
         else:
             return JSONResponse({"status": "ignored"})
     return JSONResponse({"status": "ok"})
+
+
+async def _maybe_send_payment_recovery(request: Request, session, payment) -> None:
+    """Дожим брошенного чекаута: письмо «оплата не прошла», не чаще 1/сутки на юзера.
+
+    Любая ошибка здесь глотается — вебхук обязан ответить 200, иначе ЮKassa
+    будет ретраить уведомление и mark_failed уже не повторится.
+    """
+    try:
+        settings = request.app.state.settings
+        user = await UserRepository(session).get_by_id(payment.user_id)
+        email = (user.email or "").lower() if user else ""
+        suppress = {
+            e.strip().lower()
+            for e in (settings.reactivation_suppress_emails or "").split(",")
+            if e.strip()
+        }
+        if not email or email.endswith("@arcanabot.ru") or email in suppress:
+            return
+        # SET NX EX — атомарный троттлинг: первое письмо ставит ключ на сутки
+        allowed = await request.app.state.redis.set(
+            f"payrec:{payment.user_id}", "1", nx=True, ex=86400
+        )
+        if not allowed:
+            return
+        plan = _billing(request, session).get_plan(payment.plan or "")
+        await request.app.state.email_sender.send_payment_recovery(
+            email, plan.title if plan else "выбранный тариф"
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning("payrecovery_send_failed", payment_id=payment.idempotency_key)

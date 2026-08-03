@@ -31,8 +31,7 @@ REACTIVATION_TEXT = (
     "Вы получили это письмо, потому что регистрировались на arcanabot.ru.\n"
     "Не хотите писем — просто ответьте на это письмо словом «стоп».\n"
 )
-REACTIVATION_HTML = (
-    """\
+REACTIVATION_HTML = ("""\
 <!doctype html>
 <html lang="ru">
 <body style="margin:0;padding:0;background-color:#0e0b18;">
@@ -90,8 +89,118 @@ REACTIVATION_HTML = (
   </table>
 </body>
 </html>
+""").replace("{link}", _REACTIVATION_LINK)
+
+
+# --- Общая «карточка» кампанейских писем: те же цвета/вёрстка, разные тексты ---
+_CAMPAIGN_HTML_TEMPLATE = """\
+<!doctype html>
+<html lang="ru">
+<body style="margin:0;padding:0;background-color:#0e0b18;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+         style="background-color:#0e0b18;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="460" cellpadding="0" cellspacing="0"
+             style="max-width:460px;width:100%;background-color:#1b1533;border:1px solid #2e2750;border-radius:18px;">
+        <tr><td style="padding:36px 34px 30px;text-align:center;">
+
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;color:#f0ecf8;padding-bottom:4px;">
+            &#10022; Arcana<span style="color:#c9a35c;">.</span>
+          </div>
+          <div style="font-family:Arial,sans-serif;font-size:13px;color:#aaa0c8;padding-bottom:26px;">
+            расклады таро
+          </div>
+
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.35;color:#f0ecf8;padding-bottom:18px;">
+            {headline}
+          </div>
+
+          <div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.65;color:#c8c0e0;padding-bottom:14px;">
+            {body}
+          </div>
+
+          <div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.65;color:#e8d29a;padding-bottom:26px;">
+            {accent}
+          </div>
+
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 24px;">
+            <tr><td align="center" bgcolor="#c9a35c" style="border-radius:999px;">
+              <a href="{link}" style="display:inline-block;padding:15px 40px;font-family:Arial,sans-serif;font-size:16px;font-weight:bold;color:#1a1326;text-decoration:none;border-radius:999px;">
+                {cta}
+              </a>
+            </td></tr>
+          </table>
+
+          <div style="border-top:1px solid #2e2750;padding-top:18px;font-family:Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#7d739c;">
+            Arcana&nbsp;&mdash; инструмент саморефлексии, 18+<br>
+            <a href="https://arcanabot.ru" style="color:#c9a35c;text-decoration:none;">arcanabot.ru</a><br><br>
+            Вы получили это письмо, потому что регистрировались на&nbsp;arcanabot.ru.<br>
+            Не&nbsp;хотите писем&nbsp;&mdash; просто ответьте на&nbsp;него словом &laquo;стоп&raquo;.
+          </div>
+
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
 """
-).replace("{link}", _REACTIVATION_LINK)
+
+# --- Дожим брошенного чекаута (шлётся вебхуком payment.canceled, ≤1/сутки) ---
+_PAYRECOVERY_LINK = (
+    "https://arcanabot.ru/app?utm_source=email&utm_medium=email&utm_campaign=payrecovery"
+)
+PAYRECOVERY_SUBJECT = "Оплата не прошла — ваше толкование всё ещё ждёт"
+PAYRECOVERY_TEXT = (
+    "Здравствуйте!\n\n"
+    "Вы начали оплату «{plan}», но она не завершилась — так бывает, если страница\n"
+    "закрылась или банк отклонил операцию. Ничего не списано.\n\n"
+    "Карты уже разложены под ваш вопрос — толкование держим для вас.\n"
+    "Вернуться и завершить можно здесь:\n"
+    f"{_PAYRECOVERY_LINK}\n\n"
+    "Если оплата не проходит или деньги всё же списались — просто ответьте\n"
+    "на это письмо, разберёмся и вернём.\n\n"
+    "— Arcana, расклады таро · arcanabot.ru\n\n"
+    "Вы получили это письмо, потому что начали оплату на arcanabot.ru.\n"
+    "Не хотите писем — просто ответьте на это письмо словом «стоп».\n"
+)
+PAYRECOVERY_HTML = _CAMPAIGN_HTML_TEMPLATE.format(
+    headline="Оплата не прошла&nbsp;&mdash;<br>толкование ждёт",
+    body=(
+        "Вы начали оплату &laquo;{plan}&raquo;, но&nbsp;она не&nbsp;завершилась&nbsp;&mdash; "
+        "так бывает, если страница закрылась или банк отклонил операцию. "
+        "Ничего не&nbsp;списано."
+    ),
+    accent="Карты уже разложены под&nbsp;ваш вопрос&nbsp;&mdash; мы держим толкование для&nbsp;вас.",
+    link=_PAYRECOVERY_LINK,
+    cta="Вернуться и&nbsp;завершить &rarr;",
+)
+
+# --- D1: назавтра после регистрации — «бесплатный расклад обновился» ---
+_DAY1_LINK = "https://arcanabot.ru/register?utm_source=email&utm_medium=email&utm_campaign=day1"
+DAY1_SUBJECT = "Ваш бесплатный расклад обновился"
+DAY1_TEXT = (
+    "Здравствуйте!\n\n"
+    "Карты отдохнули — ваш бесплатный расклад на сегодня снова доступен.\n"
+    "Вчерашняя ситуация наверняка получила продолжение: спросите карты,\n"
+    "что изменилось, или задайте новый вопрос.\n\n"
+    f"{_DAY1_LINK}\n\n"
+    "Каждый день — один расклад бесплатно.\n\n"
+    "— Arcana, расклады таро · arcanabot.ru\n\n"
+    "Вы получили это письмо, потому что регистрировались на arcanabot.ru.\n"
+    "Не хотите писем — просто ответьте на это письмо словом «стоп».\n"
+)
+DAY1_HTML = _CAMPAIGN_HTML_TEMPLATE.format(
+    headline="Карты отдохнули&nbsp;&mdash;<br>и снова готовы",
+    body=(
+        "Ваш бесплатный расклад на&nbsp;сегодня обновился. Вчерашняя ситуация "
+        "наверняка получила продолжение&nbsp;&mdash; спросите карты, что изменилось, "
+        "или задайте новый вопрос."
+    ),
+    accent="Каждый день&nbsp;&mdash; один расклад бесплатно.",
+    link=_DAY1_LINK,
+    cta="&#10022; Разложить карты &rarr;",
+)
 
 
 class EmailError(Exception):
@@ -101,6 +210,8 @@ class EmailError(Exception):
 class EmailSender(Protocol):
     async def send_code(self, email: str, code: str) -> None: ...
     async def send_reactivation(self, email: str) -> None: ...
+    async def send_payment_recovery(self, email: str, plan_title: str) -> None: ...
+    async def send_day1(self, email: str) -> None: ...
 
 
 class ConsoleEmailSender:
@@ -111,6 +222,12 @@ class ConsoleEmailSender:
 
     async def send_reactivation(self, email: str) -> None:
         logger.info("email_console_reactivation", email=email)
+
+    async def send_payment_recovery(self, email: str, plan_title: str) -> None:
+        logger.info("email_console_payrecovery", email=email, plan=plan_title)
+
+    async def send_day1(self, email: str) -> None:
+        logger.info("email_console_day1", email=email)
 
 
 class SmtpEmailSender:
@@ -231,6 +348,19 @@ class SmtpEmailSender:
             REACTIVATION_HTML,
         )
         await self._send(message, email, "email_reactivation_sent")
+
+    async def send_payment_recovery(self, email: str, plan_title: str) -> None:
+        message = self._build(
+            email,
+            PAYRECOVERY_SUBJECT,
+            PAYRECOVERY_TEXT.format(plan=plan_title),
+            PAYRECOVERY_HTML.replace("{plan}", plan_title),
+        )
+        await self._send(message, email, "email_payrecovery_sent")
+
+    async def send_day1(self, email: str) -> None:
+        message = self._build(email, DAY1_SUBJECT, DAY1_TEXT, DAY1_HTML)
+        await self._send(message, email, "email_day1_sent")
 
 
 def build_email_sender(settings: Settings) -> EmailSender:

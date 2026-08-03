@@ -82,12 +82,16 @@ class YooKassaProvider:
             confirmation_url=data["confirmation"]["confirmation_url"],
         )
 
-    async def get_status(self, provider_payment_id: str) -> str:
-        """Перепроверяет статус платежа у ЮKassa — не доверяем телу вебхука вслепую."""
+    async def get_payment(self, provider_payment_id: str) -> dict:
+        """Полный объект платежа от ЮKassa: статус, причина отмены, confirmation_url."""
         async with httpx.AsyncClient(timeout=15) as client:
             response = await client.get(f"{self.API_URL}/{provider_payment_id}", auth=self.auth)
         response.raise_for_status()
-        return str(response.json().get("status"))
+        return dict(response.json())
+
+    async def get_status(self, provider_payment_id: str) -> str:
+        """Перепроверяет статус платежа у ЮKassa — не доверяем телу вебхука вслепую."""
+        return str((await self.get_payment(provider_payment_id)).get("status"))
 
 
 def build_payment_provider(settings: Settings) -> PaymentProvider:
@@ -142,14 +146,18 @@ class WebBilling:
         )
         return created.confirmation_url
 
-    async def mark_failed(self, provider_payment_id: str) -> bool:
-        """Помечает отменённый/просроченный платёж. Успешные не трогаем."""
+    async def mark_failed(self, provider_payment_id: str, reason: str | None = None):
+        """Помечает отменённый/просроченный платёж, сохраняя причину провайдера.
+
+        Возвращает Payment, если платёж переведён в failed прямо сейчас (для
+        дожим-письма), иначе None. Успешные не трогаем.
+        """
         payment = await self.payment_repo.get_by_charge_id(provider_payment_id)
         if payment is None or payment.status != "pending":
-            return False
-        await self.payment_repo.set_status(payment, "failed")
-        logger.info("web_payment_canceled", payment_id=provider_payment_id)
-        return True
+            return None
+        await self.payment_repo.set_status(payment, "failed", failure_reason=reason)
+        logger.info("web_payment_canceled", payment_id=provider_payment_id, reason=reason)
+        return payment
 
     async def fulfill(self, provider_payment_id: str) -> bool:
         """Начисляет покупку один раз. True — начислили сейчас, False — нечего/уже."""

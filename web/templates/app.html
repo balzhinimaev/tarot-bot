@@ -99,7 +99,7 @@
       <div id="mx-blocks" style="max-width:560px;margin:0 auto;display:grid;gap:10px;"></div>
 
       <div class="card" style="max-width:560px;margin:14px auto;text-align:center;">
-        <h3 style="margin-bottom:6px;">🔮 Полная ИИ-расшифровка</h3>
+        <h3 style="margin-bottom:6px;">🔮 Полная расшифровка матрицы</h3>
         <p class="note" style="margin-bottom:12px;">Все позиции матрицы, связанные в единый портрет: ядро, таланты,
           кармические уроки, предназначение и энергия года + практические рекомендации.
           Списывается как один расклад.</p>
@@ -181,29 +181,35 @@
 
   <!-- ТАБ: Тарифы -->
   <section id="tab-plans" hidden>
-    <div class="free-note card">🎁 Один бесплатный расклад каждый день. Хотите продолжить сейчас — начните с одного
-      расклада за {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽, а для безлимита
-      и премиум-раскладов («Кельтский крест», «Колесо года») есть подписка.</div>
+    <div class="free-note card">🔓 <b>Любая покупка открывает полные толкования всех ваших раскладов</b> — прошлых
+      и новых. Попробовать можно с одного расклада за
+      {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽, а безлимит и премиум-расклады
+      («Кельтский крест», «Колесо года») даёт подписка.</div>
     <div class="grid grid-2">
-      {% for p in plans %}
-      <div class="card price-card {% if p.id == 'sub_month' %}price-best{% endif %}">
-        {% if p.id == 'sub_month' %}<span class="best-badge">выгоднее всего</span>{% endif %}
+      {% for pid in ['sub_week', 'sub_month', 'single', 'pack_5', 'pack_15'] %}
+      {% set p = plans | selectattr('id', 'equalto', pid) | first %}
+      <div class="card price-card {% if p.id == 'sub_week' %}price-best{% endif %}">
+        {% if p.id == 'sub_week' %}<span class="best-badge">★ выбирают чаще всего</span>
+        {% elif p.id == 'sub_month' %}<span class="best-badge badge-soft">выгоднее всего</span>{% endif %}
         <h3>{{ p.title }}</h3>
         <div class="price">{{ p.price_rub }} ₽</div>
+        {% set single_price = (plans | selectattr('id', 'equalto', 'single') | first).price_rub %}
+        {% set week = plans | selectattr('id', 'equalto', 'sub_week') | first %}
         <p class="note">
-          {% if p.id == 'single' %}один расклад прямо сейчас — попробовать без обязательств
+          {% if p.id == 'single' %}попробовать: полное толкование одного расклада
           {% elif p.is_subscription %}безлимит + премиум-расклады на {{ p.subscription_days }} дн.
-            · ≈{{ (p.price_rub / p.subscription_days) | round(0, 'ceil') | int }} ₽/день
+            · ≈{{ (p.price_rub / p.subscription_days) | round(0, 'ceil') | int }} ₽/день{% if p.id == 'sub_month' %}
+            · экономия ≈{{ ((week.price_rub * p.subscription_days / 7) - p.price_rub) | round(0) | int }} ₽ против оплаты по неделям{% endif %}
           {% else %}+{{ p.paid_readings }} раскладов, не сгорают
-            · ≈{{ (p.price_rub / p.paid_readings) | round(0, 'ceil') | int }} ₽/расклад{% endif %}
+            · ≈{{ (p.price_rub / p.paid_readings) | round(0, 'ceil') | int }} ₽/расклад <s class="old-p">поштучно {{ single_price }} ₽</s>{% endif %}
         </p>
         <button class="btn btn-primary btn-block buy" data-plan="{{ p.id }}">Купить</button>
       </div>
       {% endfor %}
     </div>
-    <p class="note center" style="margin-top:14px;">Оплата через ЮKassa — банковской картой или ЮMoney.
-      После оплаты вы вернётесь в кабинет, доступ появится сразу.<br>
-      Что-то пошло не так? Напишите в поддержку{% if support_contact %} {{ support_contact }}{% endif %} — разберёмся и вернём деньги.</p>
+    <p class="note center" style="margin-top:14px;">🛡 <b>Гарантия:</b> не подошло толкование — напишите в поддержку{% if support_contact %} {{ support_contact }}{% endif %}, вернём деньги.<br>
+      Разовый платёж — никаких автопродлений. Оплата через ЮKassa:
+      банковской картой или ЮMoney. После оплаты вы вернётесь в кабинет, доступ появится сразу.</p>
   </section>
 
 </div>
@@ -214,18 +220,26 @@
     <button class="pw-close" id="pw-close" aria-label="Закрыть">✕</button>
     <div class="pw-emoji">🔮</div>
     <h3 id="pw-title" style="margin-bottom:6px;">Карты готовы продолжить</h3>
-    <p class="note" id="pw-sub" style="margin-bottom:16px;"></p>
+    <p class="note" id="pw-sub" style="margin-bottom:10px;"></p>
+    <p class="pw-anchor">Для сравнения: живой таролог берёт за один разбор <b>1 500–3 000 ₽</b> —
+      здесь всё открывается от {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽.</p>
+    <div id="pw-timer" class="pw-timer" hidden></div>
+    <!-- 3 опции: якорь (месяц) → герой (неделя) → вход (1 расклад). Пакеты — в табе «Тарифы». -->
     <div class="pw-plans">
-      {% for p in plans %}
-      <button class="pw-plan buy {% if p.id == 'sub_month' %}pw-best{% endif %}" data-plan="{{ p.id }}">
-        <span class="pw-name">{{ p.title }}{% if p.id == 'sub_month' %} <em>· выгоднее всего</em>{% endif %}
-          <i>{% if p.id == 'single' %}ещё один расклад прямо сейчас{% elif p.is_subscription %}безлимит и премиум-расклады{% else %}{{ p.paid_readings }} раскладов, не сгорают{% endif %}</i></span>
+      {% for pid in ['sub_month', 'sub_week', 'single'] %}
+      {% set p = plans | selectattr('id', 'equalto', pid) | first %}
+      <button class="pw-plan buy {% if p.id == 'sub_week' %}pw-best{% endif %}" data-plan="{{ p.id }}">
+        <span class="pw-name">{{ p.title }}{% if p.id == 'sub_week' %} <em>★ выбирают чаще всего</em>{% endif %}
+          <i>{% if p.id == 'single' %}попробовать — полное толкование одного расклада
+             {% elif p.id == 'sub_week' %}безлимит + премиум-расклады на 7 дней
+             {% else %}безлимит на месяц · ≈{{ (p.price_rub / p.subscription_days) | round(0, 'ceil') | int }} ₽ в день{% endif %}</i></span>
         <span class="pw-price">{{ p.price_rub }} ₽</span>
       </button>
       {% endfor %}
     </div>
-    <p class="note center" id="pw-tomorrow" style="margin-top:12px;">⏰ Или подождите — бесплатные расклады обновятся завтра</p>
-    <p class="note center" style="margin-top:6px;opacity:.8;">Оплата через ЮKassa · карта или ЮMoney</p>
+    <p class="pw-unlockall">🔓 Любая покупка открывает полные толкования всех ваших раскладов — прошлых и новых</p>
+    <p class="note center" id="pw-tomorrow" style="margin-top:10px;">⏰ Или ждите до завтра — но этот вопрос карты разобрали уже сейчас</p>
+    <p class="note center" style="margin-top:6px;opacity:.85;">🛡 Не подошло — вернём деньги · разовый платёж, без автопродления · ЮKassa: карта или ЮMoney</p>
   </div>
 </div>
 {% endblock %}
@@ -258,7 +272,13 @@
   .pw-plan .pw-name em { color: var(--accent-soft); font-style: normal; font-size: 12px; }
   .pw-plan .pw-name i { display: block; color: var(--muted); font-size: 12.5px; font-style: normal; font-weight: 400; margin-top: 2px; }
   .pw-plan .pw-price { font-family: Georgia, serif; font-size: 19px; color: var(--accent-soft); font-weight: 700; white-space: nowrap; }
-  .pw-best { border-color: var(--accent); background: linear-gradient(135deg, rgba(201,163,92,.12), var(--bg-card)); }
+  .pw-best { border-color: var(--accent); background: linear-gradient(135deg, rgba(201,163,92,.14), var(--bg-card));
+    box-shadow: 0 0 22px rgba(201,163,92,.16); }
+  .pw-best .pw-price { font-size: 22px; }
+  .pw-unlockall { font-size: 12.5px; color: var(--accent-soft); background: rgba(201,163,92,.08);
+    border: 1px dashed rgba(201,163,92,.35); border-radius: 10px; padding: 8px 12px; margin: 12px 0 0; }
+  .pw-anchor { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+  .pw-anchor b { color: var(--accent-soft); font-weight: 600; }
 
   /* Тарифы: рекомендованный план + бейдж */
   .price-card { position: relative; }
@@ -266,11 +286,72 @@
   .best-badge { position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
     background: linear-gradient(135deg, var(--accent-soft), var(--accent)); color: #241a06;
     font-size: 11px; font-weight: 700; padding: 3px 12px; border-radius: 999px; white-space: nowrap; }
+  .badge-soft { background: var(--bg-card-2); color: var(--accent-soft); border: 1px solid rgba(201,163,92,.4); }
+
+  /* Дожим незавершённого платежа */
+  .pay-resume { margin-top: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    border: 1px dashed var(--accent); background: linear-gradient(160deg, rgba(201,163,92,.10), var(--bg-card)); }
+  .pay-resume span { flex: 1; min-width: 200px; font-size: 14px; }
+  .pay-resume .btn { padding: 12px 22px; font-size: 14.5px; }
+  .pr-close { background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 4px 6px; }
 
   /* Апселл после последнего бесплатного расклада */
   .upsell { margin-top: 18px; border: 1px dashed var(--accent); border-radius: 14px;
     padding: 14px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .upsell span { flex: 1; min-width: 200px; font-size: 14px; color: var(--text); }
+
+  /* Таймер срочности в пейволле */
+  .pw-timer { font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 600;
+    color: var(--accent-soft); background: rgba(201,163,92,.10); border: 1px solid rgba(201,163,92,.32);
+    border-radius: 999px; padding: 7px 14px; margin: 0 auto 14px; display: inline-block; }
+
+  /* Тизер + замок вместо полного толкования */
+  .rr-teaser { font-size: 15.5px; line-height: 1.8; color: var(--text); }
+  /* Мягкий обрыв последней строки завязки — «продолжение ниже» */
+  .rr-teaser::after { content: ""; display: block; height: 1.2em; margin-top: -1.2em;
+    background: linear-gradient(180deg, transparent, var(--bg-card)); position: relative; }
+  .lockbox { position: relative; margin-top: 4px; border-radius: 18px; overflow: hidden;
+    border: 1px solid rgba(201,163,92,.30); }
+  /* Блюр-строки — фон, высоту НЕ задают (absolute) */
+  .lock-lines { position: absolute; inset: 0; padding: 22px 18px; filter: blur(6px);
+    opacity: .35; pointer-events: none; }
+  .lock-lines span { display: block; height: 12px; border-radius: 6px; margin: 0 0 13px;
+    background: var(--muted); }
+  .lock-lines span:nth-child(2) { width: 92%; } .lock-lines span:nth-child(3) { width: 78%; }
+  .lock-lines span:nth-child(4) { width: 96%; } .lock-lines span:nth-child(5) { width: 84%; }
+  .lock-lines span:nth-child(6) { width: 62%; }
+  /* CTA — в потоке, задаёт высоту (ничего не обрезается) */
+  /* Вуаль намеренно тёмная в обеих темах → текст фиксируем светлым */
+  .lock-cta { position: relative; z-index: 1; display: flex; flex-direction: column;
+    align-items: center; text-align: center; gap: 11px; padding: 30px 22px 26px; color: #f2eefb;
+    background: linear-gradient(180deg, rgba(20,13,36,.30) 0%, rgba(20,13,36,.88) 44%, rgba(20,13,36,.96) 100%); }
+  .lock-ic { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 25px; border: 1px solid rgba(201,163,92,.45);
+    background: radial-gradient(circle at 50% 32%, rgba(201,163,92,.28), rgba(201,163,92,.05)); }
+  .lock-h { font-size: 18.5px; letter-spacing: .2px; }
+  .lock-sub { font-size: 13.5px; color: rgba(226,220,244,.82); margin: 0; max-width: 330px; line-height: 1.5; }
+  .lock-list { list-style: none; padding: 0; margin: 1px 0 3px; display: grid; gap: 8px;
+    max-width: 330px; text-align: left; }
+  .lock-list li { position: relative; padding-left: 24px; font-size: 13.5px; color: #ece8f6;
+    line-height: 1.4; }
+  .lock-list li::before { content: "✦"; position: absolute; left: 3px; top: 0; color: var(--accent-soft); }
+  .lock-cta .btn { max-width: 340px; margin-top: 3px; }
+  .lock-trust { font-size: 12px; color: rgba(226,220,244,.62); }
+  .lock-anchor { font-size: 12px; color: var(--accent-soft); opacity: .9; }
+
+  /* Матрица/совместимость: позиции под замком */
+  .mx-locked { display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px 18px;
+    cursor: pointer; font-family: inherit; font-size: inherit; color: var(--text); text-align: left;
+    border: 1px dashed rgba(201,163,92,.35); transition: border-color .2s, transform .15s; }
+  .mx-locked:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .mxl-lines { display: block; margin-top: 7px; filter: blur(3px); opacity: .45; }
+  .mxl-lines span { display: block; height: 8px; border-radius: 4px; margin-bottom: 6px;
+    background: var(--muted); }
+  .mxl-lines span:nth-child(2) { width: 72%; }
+  .mxl-lock { font-size: 18px; flex: none; }
+  .mx-unlock-cta { text-align: center; border: 1px solid rgba(201,163,92,.30);
+    background: linear-gradient(160deg, rgba(201,163,92,.08), var(--bg-card)); }
+
   .balance { cursor: pointer; }
   .balance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; padding: 22px 14px; margin-top: 16px;
              position: relative; border: none; border-radius: var(--radius);
@@ -407,6 +488,7 @@
   .pill input:checked + span { border-color: var(--accent); color: var(--accent-soft); background: rgba(201,163,92,.1); }
 
   .free-note { margin: 14px 0 16px; text-align: center; border-style: dashed; border-color: var(--accent); color: var(--accent-soft); }
+  .old-p { opacity: .6; font-size: 12px; }
 
   /* Светлая тема: тёмные вкрапления кабинета */
   html[data-theme="light"] .pt-grid > div { background: #fff; }
@@ -510,6 +592,9 @@
   // --- Балансы ---
   let HAS_SUB = {{ 'true' if status.has_subscription else 'false' }};
   let LAST_BAL = null;
+  const SINGLE_PRICE = {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }};
+  let lockedPresent = false;   // на экране есть скрытый расклад (для exit-intent/автооффера)
+  let exitShown = false;       // exit-intent показываем один раз за визит
   async function refreshBalances() {
     const { ok, data } = await getJSON('/api/me');
     if (!ok) return null;
@@ -533,6 +618,28 @@
 
   // --- Пейволл: продаём в момент, когда юзер упёрся в лимит ---
   const paywall = document.getElementById('paywall');
+  const pwTimer = document.getElementById('pw-timer');
+  let timerInt = null;
+  const OFFER_MINUTES = 10;
+  function offerDeadline() {
+    let dl = +sessionStorage.getItem('offer_dl') || 0;
+    const now = Date.now();
+    if (!dl || dl < now) { dl = now + OFFER_MINUTES * 60000; sessionStorage.setItem('offer_dl', String(dl)); }
+    return dl;
+  }
+  function startTimer() {
+    const dl = offerDeadline();
+    const tick = () => {
+      const left = Math.max(0, Math.floor((dl - Date.now()) / 1000));
+      const mm = String(Math.floor(left / 60)).padStart(2, '0');
+      const ss = String(left % 60).padStart(2, '0');
+      pwTimer.textContent = '⏳ Карты держат ваш расклад ещё ' + mm + ':' + ss;
+      if (left <= 0 && timerInt) { clearInterval(timerInt); timerInt = null; }
+    };
+    tick();
+    if (timerInt) clearInterval(timerInt);
+    timerInt = setInterval(tick, 1000);
+  }
   function showPaywall(kind) {
     const t = document.getElementById('pw-title');
     const s = document.getElementById('pw-sub');
@@ -540,18 +647,29 @@
     if (kind === 'premium') {
       t.textContent = 'Этот расклад — по подписке';
       s.textContent = 'Кельтский крест и другие глубокие расклады открываются в безлимите — вместе с приоритетом в очереди.';
-      tomorrow.hidden = true;
+      tomorrow.hidden = true; pwTimer.hidden = true;
+    } else if (kind === 'unlock') {
+      t.textContent = 'Толкование готово — откроем сейчас';
+      s.textContent = 'Вы у самого важного. Карты уже сказали своё — не бросайте на полуслове: полный разбор вашей ситуации в один тап.';
+      tomorrow.hidden = true; pwTimer.hidden = false; startTimer();
+    } else if (kind === 'matrix') {
+      t.textContent = 'Матрица рассчитана — осталось открыть';
+      s.textContent = 'Числа уже стоят на своих местах. Полные расшифровки всех позиций, совместимость пары и эзотерический портрет открываются любой покупкой — вместе с толкованиями раскладов.';
+      tomorrow.hidden = true; pwTimer.hidden = false; startTimer();
     } else {
       t.textContent = 'Бесплатные расклады на сегодня закончились';
-      s.textContent = 'Карты уже перетасованы — можно продолжить прямо сейчас:';
-      tomorrow.hidden = false;
+      s.textContent = 'Карты уже перетасованы под ваш вопрос — продолжите, пока они «тёплые».';
+      tomorrow.hidden = false; pwTimer.hidden = false; startTimer();
     }
     paywall.hidden = false;
     document.body.style.overflow = 'hidden';
     window.goal && window.goal('paywall_shown');
     postJSON('/api/event', { event: 'paywall' }).catch(() => {});
   }
-  function hidePaywall() { paywall.hidden = true; document.body.style.overflow = ''; }
+  function hidePaywall() {
+    paywall.hidden = true; document.body.style.overflow = '';
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+  }
   document.getElementById('pw-close').addEventListener('click', hidePaywall);
   paywall.addEventListener('click', (e) => { if (e.target === paywall) hidePaywall(); });
 
@@ -590,19 +708,41 @@
     let html = '<h3>' + (data.spread.emoji || data.emoji || '🃏') + ' ' + (data.spread.title || data.spread_title) + '</h3>';
     if (data.question) html += '<p class="fu-q">💬 ' + escapeHtml(data.question) + '</p>';
     html += '<div class="rr-cards">' + cardsHtml + '</div>';
-    if (data.pair_card) {
-      html += '<div class="pair-card">' + data.pair_card.replace(/\n/g, '<br>') + '</div>';
-    }
-    html += '<div class="rr-text">' + data.interpretation + '</div>';
-    if (data.follow_up_question && data.follow_up_answer) {
-      html += '<div class="fu"><div class="fu-q">💬 Уточнение: ' + escapeHtml(data.follow_up_question) + '</div>' +
-              '<div class="rr-text">' + data.follow_up_answer + '</div></div>';
-    } else if (withFollowUp && data.follow_up_available) {
-      html += '<div class="fu" id="fu-wrap">' +
-              '<label class="lbl">Один уточняющий вопрос по этому раскладу — бесплатно</label>' +
-              '<input class="field" id="fu-question" maxlength="500" placeholder="Что уточнить?">' +
-              '<button class="btn btn-ghost btn-block" id="fu-send" style="margin-top:10px;">💬 Уточнить по раскладу</button>' +
-              '<p class="err" id="fu-error" hidden></p></div>';
+    lockedPresent = !!data.locked;
+    if (data.locked) {
+      // Тизер: показываем завязку, полное толкование под замком → к оплате
+      html += '<div class="rr-text rr-teaser">' + escapeHtml(data.teaser || '') + '…</div>';
+      html += '<div class="lockbox">' +
+                '<div class="lock-lines" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>' +
+                '<div class="lock-cta">' +
+                  '<div class="lock-ic">🔮</div>' +
+                  '<b class="lock-h">Дальше — самое важное</b>' +
+                  '<p class="lock-sub">Карты разложены именно под ваш вопрос. В полном толковании:</p>' +
+                  '<ul class="lock-list">' +
+                    '<li>Связный разбор по каждой карте и позиции</li>' +
+                    '<li>Что делать и чего избегать — лично вам</li>' +
+                    '<li>Уточняющий вопрос по этому раскладу</li>' +
+                  '</ul>' +
+                  '<span class="lock-anchor">У живого таролога такой разбор — от 1 500 ₽</span>' +
+                  '<button class="btn btn-primary btn-block" type="button" onclick="showPaywall(\'unlock\')">🔓 Открыть толкование · ' + SINGLE_PRICE + ' ₽</button>' +
+                  '<span class="lock-trust">Откроется сразу · не подошло — вернём деньги</span>' +
+                '</div>' +
+              '</div>';
+    } else {
+      if (data.pair_card) {
+        html += '<div class="pair-card">' + data.pair_card.replace(/\n/g, '<br>') + '</div>';
+      }
+      html += '<div class="rr-text">' + data.interpretation + '</div>';
+      if (data.follow_up_question && data.follow_up_answer) {
+        html += '<div class="fu"><div class="fu-q">💬 Уточнение: ' + escapeHtml(data.follow_up_question) + '</div>' +
+                '<div class="rr-text">' + data.follow_up_answer + '</div></div>';
+      } else if (withFollowUp && data.follow_up_available) {
+        html += '<div class="fu" id="fu-wrap">' +
+                '<label class="lbl">Один уточняющий вопрос по этому раскладу — бесплатно</label>' +
+                '<input class="field" id="fu-question" maxlength="500" placeholder="Что уточнить?">' +
+                '<button class="btn btn-ghost btn-block" id="fu-send" style="margin-top:10px;">💬 Уточнить по раскладу</button>' +
+                '<p class="err" id="fu-error" hidden></p></div>';
+      }
     }
     container.innerHTML = html;
     container.hidden = false;
@@ -652,12 +792,14 @@
       renderReading(data, document.getElementById('reading-result'), true);
       qInput.value = '';
       document.getElementById('reading-result').scrollIntoView({ behavior: 'smooth' });
-      // Мягкий апселл сразу после последнего доступного расклада
       const b = await refreshBalances();
-      if (b && !b.has_subscription && b.free_remaining === 0 && b.paid === 0 && b.bonus === 0) {
+      if (data.locked) {
+        // Дожим: даём ~3 сек прочитать завязку — и поднимаем оффер сами
+        setTimeout(() => { if (lockedPresent && paywall.hidden) showPaywall('unlock'); }, 3200);
+      } else if (b && !b.has_subscription && b.free_remaining === 0 && b.paid === 0 && b.bonus === 0) {
         document.getElementById('reading-result').insertAdjacentHTML('beforeend',
           '<div class="upsell"><span>🌙 Карты увидели больше, чем поместилось в один расклад. ' +
-          'Продолжите разговор прямо сейчас — ещё один расклад за 49 ₽ или безлимит по подписке.</span>' +
+          'Продолжите разговор — ещё один расклад за ' + SINGLE_PRICE + ' ₽ или безлимит по подписке.</span>' +
           '<button class="btn btn-primary" type="button" onclick="showPaywall(\'out\')">Продолжить</button></div>');
       }
     } else if (status === 402 || status === 403) {
@@ -823,6 +965,18 @@
     document.getElementById('mx-svg').innerHTML = svg;
   }
   function arcanaBlock(p, extraLine) {
+    if (p.locked) {
+      // Позиция под замком: число/карта видны, расшифровка — за оплатой
+      const limg = p.card_id ? `<img src="/static/cards/thumbs/${p.card_id}.jpg" alt="" width="44" height="76"
+        style="width:44px;height:auto;border-radius:6px;border:1px solid var(--border);flex:none;filter:blur(2.5px);opacity:.75;">` : '';
+      return `<button type="button" class="card mx-locked" onclick="showPaywall('matrix')">
+        ${limg}
+        <span style="flex:1;text-align:left;"><b>${p.title}</b> — ${p.num}. ${p.name || ''}
+          <i style="display:block;color:var(--muted);font-size:12.5px;font-style:normal;">${p.hint || ''}</i>
+          <span class="mxl-lines" aria-hidden="true"><span></span><span></span></span></span>
+        <span class="mxl-lock">🔒</span>
+      </button>`;
+    }
     const img = p.card_id ? `<img src="/static/cards/thumbs/${p.card_id}.jpg" alt="${p.name}" width="44" height="76"
       style="width:44px;height:auto;border-radius:6px;border:1px solid var(--border);flex:none;">` : '';
     return `<details class="card" style="padding:14px 18px;">
@@ -849,10 +1003,18 @@
     mxDraw(data.positions);
     const order = ['e', 'a', 'b', 'c', 'd', 'sky', 'earth', 'mission', 'f', 'g', 'h', 'i'];
     const byKey = Object.fromEntries(data.positions.map(p => [p.key, p]));
+    const lockedCount = data.positions.filter(p => p.locked).length;
     document.getElementById('mx-blocks').innerHTML = order
       .map(k => byKey[k]).filter(Boolean)
       .map(p => arcanaBlock(p, p.key === 'h' && p.shadow ? `<p style="margin-top:6px;"><b>Тень:</b> ${p.shadow}</p>` : ''))
-      .join('');
+      .join('') +
+      (lockedCount ? `<div class="card mx-unlock-cta">
+        <b>🔒 Ещё ${lockedCount} позиций закрыто</b>
+        <p class="note" style="margin:6px 0 10px;">Таланты, кармический хвост, отношения, деньги — самое интересное
+          как раз здесь. Любая покупка открывает всю матрицу, совместимость и толкования раскладов.</p>
+        <button class="btn btn-primary btn-block" type="button" onclick="showPaywall('matrix')">🔓 Открыть всю матрицу · от ${SINGLE_PRICE} ₽</button>
+      </div>` : '');
+    if (lockedCount) { lockedPresent = true; }
     if (data.year) {
       document.getElementById('mx-year').innerHTML = arcanaBlock(
         { ...data.year, key: 'year', title: `Аркан ${data.year.year} года`, hint: 'энергия вашего личного года' },
@@ -862,7 +1024,7 @@
     document.getElementById('mx-result').hidden = false;
   });
 
-  // Полная ИИ-расшифровка матрицы (списывается как расклад)
+  // Полная расшифровка матрицы (списывается как расклад)
   document.getElementById('mx-interpret').addEventListener('click', async () => {
     const btn = document.getElementById('mx-interpret');
     const st = document.getElementById('mx-int-status');
@@ -873,7 +1035,7 @@
     btn.disabled = false;
     if (!ok) {
       st.textContent = data.detail || 'Не получилось — попробуйте позже';
-      if (status === 402) showPaywall('out');
+      if (status === 402) showPaywall(HAS_SUB || (LAST_BAL && (LAST_BAL.paid > 0 || LAST_BAL.bonus > 0)) ? 'out' : 'matrix');
       return;
     }
     st.hidden = true;
@@ -897,8 +1059,15 @@
       mk(data.partner2, 'Аркан партнёра', 'ядро личности партнёра') +
       mk(data.pair, 'Аркан пары', 'энергия ваших отношений',
         (data.pair.love ? `<p style="margin-top:6px;"><b>В любви:</b> ${data.pair.love}</p>` : '') +
-        (data.pair.shadow ? `<p style="margin-top:6px;"><b>Зона роста:</b> ${data.pair.shadow}</p>` : ''));
+        (data.pair.shadow ? `<p style="margin-top:6px;"><b>Зона роста:</b> ${data.pair.shadow}</p>` : '')) +
+      (data.unlocked === false ? `<div class="card mx-unlock-cta">
+        <b>🔒 Разбор пары закрыт</b>
+        <p class="note" style="margin:6px 0 10px;">«В любви», «зона роста» и аркан партнёра целиком —
+          откроются любой покупкой, вместе со всей матрицей и толкованиями.</p>
+        <button class="btn btn-primary btn-block" type="button" onclick="showPaywall('matrix')">🔓 Открыть разбор пары · от ${SINGLE_PRICE} ₽</button>
+      </div>` : '');
     document.getElementById('cp-result').hidden = false;
+    if (data.unlocked === false) { lockedPresent = true; }
   });
 
   // --- Выход ---
@@ -908,9 +1077,30 @@
     window.location.href = '/';
   });
 
+  // Дожим брошенного чекаута: свежий незавершённый платёж → плашка «завершить оплату»
+  async function checkPendingPayment() {
+    const { ok, data } = await getJSON('/api/pay/pending');
+    if (!ok || !data) return;
+    if (data.fulfilled) { refreshBalances(); return; }
+    if (!data.pending || sessionStorage.getItem('payresume_hidden')) return;
+    const note = document.createElement('div');
+    note.className = 'card pay-resume';
+    note.innerHTML =
+      '<span>💳 Оплата «' + data.title + '» на ' + data.amount + ' ₽ не завершена — ' +
+      'карты держат ваше толкование.</span>' +
+      '<a class="btn btn-primary" data-goal="pay_resume" href="' + data.confirmation_url + '">Завершить оплату</a>' +
+      '<button class="pr-close" type="button" aria-label="Скрыть">✕</button>';
+    document.querySelector('.cab-top').after(note);
+    note.querySelector('.pr-close').addEventListener('click', () => {
+      sessionStorage.setItem('payresume_hidden', '1');
+      note.remove();
+    });
+    window.goal && window.goal('pay_resume_shown');
+  }
+
   // Возврат с оплаты: показываем статус и опрашиваем баланс, пока вебхук не начислит
   async function handlePaymentReturn() {
-    if (!new URLSearchParams(location.search).has('paid')) { refreshBalances(); return; }
+    if (!new URLSearchParams(location.search).has('paid')) { refreshBalances(); checkPendingPayment(); return; }
     history.replaceState(null, '', '/app');
     const note = document.createElement('div');
     note.className = 'card free-note';
@@ -925,8 +1115,9 @@
                   document.getElementById('bal-bonus').textContent + '|' +
                   document.getElementById('bal-sub').textContent;
       if (now !== before) {
-        note.textContent = '✅ Оплата прошла — покупка начислена. Приятных раскладов!';
+        note.textContent = '✅ Оплата прошла — толкование открыто.';
         setTimeout(() => note.remove(), 6000);
+        await revealLatestReading();
         return;
       }
       await new Promise(r => setTimeout(r, 3000));
@@ -934,6 +1125,23 @@
     note.textContent = 'Оплата ещё обрабатывается — баланс обновится в течение пары минут. ' +
                        'Если этого не произойдёт, напишите нам.';
   }
+  // После оплаты вытаскиваем последний расклад — теперь он открыт целиком
+  async function revealLatestReading() {
+    const h = await getJSON('/api/history?limit=1');
+    if (!h.ok || !h.data.items || !h.data.items.length) return;
+    const r = await getJSON('/api/history/' + h.data.items[0].id);
+    if (!r.ok) return;
+    switchTab('reading');
+    renderReading(r.data, document.getElementById('reading-result'), true);
+    document.getElementById('reading-result').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // Exit-intent (десктоп): курсор ушёл вверх за окно и на экране скрытый расклад → оффер
+  document.addEventListener('mouseout', (e) => {
+    if (exitShown || HAS_SUB || !lockedPresent || !paywall.hidden) return;
+    if (e.clientY <= 0 && !e.relatedTarget) { exitShown = true; showPaywall('unlock'); }
+  });
+
   handlePaymentReturn();
 </script>
 {% endblock %}

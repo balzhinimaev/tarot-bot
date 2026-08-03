@@ -10,10 +10,10 @@
     <div class="stars" aria-hidden="true">
       <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
     </div>
-    <div class="hero-badge">🔮 Онлайн ИИ‑таролог · 78 карт Райдера—Уэйта</div>
+    <div class="hero-badge">🔮 Онлайн‑таролог · 78 карт Райдера—Уэйта</div>
     <h1>Расклад Таро на ваш вопрос —<br><span class="grad">за 30 секунд</span></h1>
     <p class="hero-sub">Задайте вопрос своими словами — получите карты и живое персональное
-      толкование, которое учитывает именно вашу ситуацию. Прямо в браузере,
+      толкование под вашу ситуацию. Прямо в браузере: начало бесплатно,
       без установки приложений и номера телефона.</p>
     <div class="hero-cta">
       <a class="btn btn-primary pulse btn-hero" href="{{ go_url }}" data-goal="cta_click">✨ Получить бесплатный расклад <span class="arw">→</span></a>
@@ -166,9 +166,9 @@
   <section class="reveal">
     <h2>О чём говорят люди</h2>
     <div class="grid grid-3">
-      <div class="card review"><div class="stars-row">★★★★★</div><p>«Спросила про отношения — расклад описал ситуацию так, будто карты знали нас обоих. Помог увидеть то, что я избегала признавать.»</p><p class="who"><span class="ava" style="background:#4b3a8a;">А</span>Алина, 28</p></div>
+      <div class="card review"><div class="stars-row">★★★★★</div><p>«Спросила про отношения — расклад описал ситуацию так, будто карты знали нас обоих. Взяла безлимит на неделю и спрашивала, пока всё не разложилось по полочкам.»</p><p class="who"><span class="ava" style="background:#4b3a8a;">А</span>Алина, 28</p></div>
       <div class="card review"><div class="stars-row">★★★★★</div><p>«Каждое утро тяну карту дня за кофе. Простой ритуал, который реально помогает настроиться и замедлиться.»</p><p class="who"><span class="ava" style="background:#7a5a2b;">М</span>Мария, 34</p></div>
-      <div class="card review"><div class="stars-row">★★★★☆</div><p>«Скептик по жизни, но толкования не шаблонные: карты связываются между собой и с моим вопросом. Читается как разбор от живого таролога.»</p><p class="who"><span class="ava" style="background:#2b5a52;">Д</span>Дмитрий, 31</p></div>
+      <div class="card review"><div class="stars-row">★★★★☆</div><p>«Скептик по жизни, но толкования не шаблонные: карты связываются между собой и с моим вопросом. Читается как разбор от живого таролога — только в разы дешевле.»</p><p class="who"><span class="ava" style="background:#2b5a52;">Д</span>Дмитрий, 31</p></div>
     </div>
     <p class="center" style="margin-top:26px;"><a class="btn btn-ghost" href="{{ go_url }}" data-goal="cta_click">Попробовать самому — бесплатно</a></p>
   </section>
@@ -176,17 +176,38 @@
   <!-- БЕСПЛАТНО + ЦЕНЫ -->
   <section class="reveal">
     <h2>Сколько это стоит</h2>
-    <div class="free-banner">🎁 <b>Бесплатный расклад каждый день.</b> Без карты и подписок на старте — только почта.</div>
+    <div class="free-banner">🎁 <b>Начало — бесплатно:</b> регистрация по почте, расклад и завязка толкования каждый день.
+      Полный разбор — от {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽.</div>
+    <div class="compare">
+      <div class="cmp-col">
+        <b>Живой таролог</b>
+        <span>1 500–5 000 ₽ за консультацию</span>
+        <span>запись и ожидание своей очереди</span>
+        <span>неловко спрашивать о самом личном</span>
+      </div>
+      <div class="cmp-col cmp-us">
+        <b>Arcana</b>
+        <span>полный разбор от {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽</span>
+        <span>ответ за 30 секунд — днём и ночью</span>
+        <span>анонимно: только вы и карты</span>
+      </div>
+    </div>
     {% if plans %}
-    <div class="price-row">
-      {% for p in plans %}
-      <div class="price-item"><b>{{ p.price_rub }} ₽</b><span>{{ p.title }}</span></div>
+    <div class="price-row price-row-3">
+      {% for pid in ['single', 'sub_week', 'sub_month'] %}
+      {% set p = plans | selectattr('id', 'equalto', pid) | first %}
+      <div class="price-item {% if p.id == 'sub_week' %}price-item-hero{% endif %}">
+        {% if p.id == 'sub_week' %}<span class="pi-badge">★ выбирают чаще всего</span>{% endif %}
+        <b>{{ p.price_rub }} ₽</b><span>{{ p.title }}</span>
+        <i>{% if p.id == 'single' %}попробовать без обязательств{% elif p.id == 'sub_week' %}безлимит + премиум-расклады{% else %}≈{{ (p.price_rub / p.subscription_days) | round(0, 'ceil') | int }} ₽ в день{% endif %}</i>
+      </div>
       {% endfor %}
     </div>
     {% endif %}
-    <p class="note center" style="max-width:560px;margin:14px auto 0;">Если карты станут вашим ежедневным ритуалом — в кабинете есть подписка с безлимитом
-      и глубоким Кельтским крестом. Оплата банковской картой или ЮMoney (через ЮKassa).
-      Но начать и пользоваться можно полностью бесплатно.</p>
+    <p class="center guarantee" style="margin:16px auto 0;">🛡 <b>Гарантия:</b> не подошло толкование — напишите в поддержку, вернём деньги.</p>
+    <p class="note center" style="max-width:560px;margin:10px auto 0;">Разовые платежи — никаких автопродлений и скрытых списаний.
+      Оплата картой или ЮMoney через ЮKassa.</p>
+    <p class="center" style="margin-top:18px;"><a class="btn btn-primary" href="{{ go_url }}" data-goal="cta_click">Начать бесплатно →</a></p>
   </section>
 
   {% if card_meanings %}
@@ -213,10 +234,11 @@
   <section class="reveal">
     <h2>Частые вопросы</h2>
     <div class="faq">
-      <details><summary>Это правда бесплатно?</summary><p class="note">Да: каждый день можно бесплатно сделать расклад, без привязки карты и номера телефона. Платная подписка нужна только для безлимита и премиум‑раскладов — «Кельтский крест» и «Колесо года».</p></details>
-      <details><summary>Кто толкует карты?</summary><p class="note">Искусственный интеллект, обученный на классической школе Таро Райдера—Уэйта: символика карт, их сочетания, позиции в раскладе. Честно: это не «живая гадалка», зато он доступен мгновенно, в любое время и не устаёт.</p></details>
+      <details><summary>Это правда бесплатно?</summary><p class="note">Начать — да: регистрация, расклад и завязка толкования каждый день бесплатны, без привязки карты и номера телефона. Полное толкование открывается разовой покупкой от {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽ или подпиской — она же даёт безлимит и премиум‑расклады («Кельтский крест», «Колесо года»).</p></details>
+      <details><summary>Кто толкует карты?</summary><p class="note">Цифровой таролог сервиса, работающий по классической школе Таро Райдера—Уэйта: символика карт, их сочетания, позиции в раскладе. Честно: это не «живая гадалка», зато сервис доступен мгновенно, в любое время и не устаёт.</p></details>
       <details><summary>Толкования шаблонные?</summary><p class="note">Нет. Каждое толкование строится под ваш вопрос: карты связываются между собой и с формулировкой вопроса, учитываются знак зодиака и прошлые расклады. Два одинаковых расклада прозвучат по‑разному.</p></details>
       <details><summary>Кто увидит мои вопросы?</summary><p class="note">Только вы. Вопросы не публикуются и используются только для построения вашего толкования. Подробности — в политике конфиденциальности.</p></details>
+      <details><summary>Чем это лучше похода к тарологу?</summary><p class="note">Живая консультация стоит 1 500–5 000 ₽, к хорошему мастеру — запись за несколько дней. Здесь полный разбор по той же классической школе — от {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽, за 30 секунд и в любое время суток. И картам не бывает неловко рассказать всё как есть.</p></details>
       <details><summary>Таро предсказывает будущее?</summary><p class="note">Мы честны: Таро — это инструмент саморефлексии и способ посмотреть на ситуацию под новым углом, а не гарантированное предсказание. Решения всегда остаются за вами. Сервис развлекательный, 18+.</p></details>
       <details><summary>Что нужно для начала?</summary><p class="note">Только адрес почты. Пришлём код для входа — пароль придумывать не нужно. Первый расклад можно сделать через минуту, бесплатно.</p></details>
       <details><summary>Как оплатить подписку и вернуть деньги?</summary><p class="note">Оплата проходит через ЮKassa: банковская карта или кошелёк ЮMoney. Если что-то пошло не так с оплатой — напишите в поддержку{% if support_contact %} {{ support_contact }}{% endif %}, разберёмся и вернём деньги за неиспользованный период.</p></details>
@@ -343,7 +365,7 @@
     .card3d { transform: var(--tr); opacity: 1; }
   }
 
-  /* Пример расклада: чат с ИИ-тарологом */
+  /* Пример расклада: чат с тарологом */
   .chat { max-width: 620px; margin: 0 auto; display: grid; gap: 12px; }
   .chat-msg { border-radius: 18px; padding: 16px 18px; font-size: 15.5px; line-height: 1.65; }
   .chat-msg p + p { margin-top: 10px; }
@@ -395,13 +417,36 @@
   .step-n { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent-soft); display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: Georgia, serif; }
 
   .free-banner { text-align: center; background: var(--bg-card); border: 1px dashed var(--accent); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; color: var(--accent-soft); font-size: 17px; }
+
+  /* Сравнение с живым тарологом — ценовой якорь перед тарифами */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 640px; margin: 0 auto 20px; }
+  .cmp-col { border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; background: var(--bg-card); }
+  .cmp-col b { display: block; margin-bottom: 8px; font-size: 15.5px; }
+  .cmp-col span { display: block; font-size: 13.5px; color: var(--muted); padding: 3px 0 3px 22px; position: relative; }
+  .cmp-col span::before { content: "—"; position: absolute; left: 2px; }
+  .cmp-us { border-color: var(--accent); background: linear-gradient(160deg, rgba(201,163,92,.10), var(--bg-card));
+    box-shadow: 0 0 22px rgba(201,163,92,.12); }
+  .cmp-us b { color: var(--accent-soft); }
+  .cmp-us span { color: var(--text); }
+  .cmp-us span::before { content: "✦"; color: var(--accent-soft); }
+  @media (max-width: 560px) { .compare { grid-template-columns: 1fr; } }
+
+  .guarantee { font-size: 15px; color: var(--accent-soft); }
   .price-row {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
     max-width: 720px; margin: 0 auto; text-align: center;
   }
-  .price-item { padding: 14px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
-  .price-item b { display: block; font-size: 22px; color: var(--accent-soft); font-family: Georgia, serif; }
-  .price-item span { font-size: 12.5px; color: var(--muted); }
+  .price-item { padding: 18px 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); position: relative; }
+  .price-item b { display: block; font-size: 26px; color: var(--accent-soft); font-family: Georgia, serif; }
+  .price-item span { display: block; font-size: 13px; color: var(--text); font-weight: 600; margin-top: 2px; }
+  .price-item i { display: block; font-style: normal; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .price-row-3 { max-width: 640px; }
+  @media (max-width: 560px) { .price-row-3 { grid-template-columns: 1fr; gap: 16px; } }
+  .price-item-hero { border-color: var(--accent); box-shadow: 0 0 24px rgba(201,163,92,.18);
+    background: linear-gradient(160deg, rgba(201,163,92,.10), var(--bg-card)); }
+  .pi-badge { position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--accent-soft), var(--accent)); color: #241a06;
+    font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
 
   /* Полоса фактов */
   .stat-strip {
@@ -560,9 +605,11 @@
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "Это правда бесплатно?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Да: каждый день можно бесплатно сделать расклад, без привязки карты и номера телефона. Платная подписка нужна только для безлимита и премиум-раскладов — «Кельтский крест» и «Колесо года»."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Начать — да: регистрация, расклад и завязка толкования каждый день бесплатны, без привязки карты и номера телефона. Полное толкование открывается разовой покупкой или подпиской — она же даёт безлимит и премиум-расклады."}},
     {"@type": "Question", "name": "Кто толкует карты?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Искусственный интеллект, обученный на классической школе Таро Райдера—Уэйта: символика карт, их сочетания, позиции в раскладе."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Цифровой таролог сервиса, работающий по классической школе Таро Райдера—Уэйта: символика карт, их сочетания, позиции в раскладе."}},
+    {"@type": "Question", "name": "Чем это лучше похода к тарологу?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Живая консультация стоит 1500–5000 ₽ и требует записи. Здесь полный разбор по той же классической школе — от {{ (plans | selectattr('id', 'equalto', 'single') | first).price_rub }} ₽, за 30 секунд, анонимно и в любое время."}},
     {"@type": "Question", "name": "Таро предсказывает будущее?",
      "acceptedAnswer": {"@type": "Answer", "text": "Таро — инструмент саморефлексии и способ посмотреть на ситуацию под новым углом, а не гарантированное предсказание. Сервис развлекательный, 18+."}},
     {"@type": "Question", "name": "Что нужно для начала?",
